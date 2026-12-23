@@ -1,27 +1,33 @@
 <script setup lang="ts">
-import { NButton, NCard, NForm, NFormItem, NGradientText, NInput, NSelect, useMessage } from 'naive-ui'
-import { ref } from 'vue'
+import { NButton, NForm, NFormItem, NInput, NSelect, useMessage } from 'naive-ui'
+import { computed, ref } from 'vue'
 import { login } from '@/api'
-import { useAppStore, useAuthStore } from '@/store'
+import { useAppStore, useAuthStore, usePanelState } from '@/store'
 import { SvgIcon } from '@/components/common'
 import { router } from '@/router'
 import { t } from '@/locales'
 import { languageOptions } from '@/utils/defaultData'
 import type { Language } from '@/store/modules/app/helper'
 
-// const userStore = useUserStore()
 const authStore = useAuthStore()
 const appStore = useAppStore()
+const panelState = usePanelState()
 const ms = useMessage()
 const loading = ref(false)
 const languageValue = ref<Language>(appStore.language)
 
-// const isShowCaptcha = ref<boolean>(false)
-// const isShowRegister = ref<boolean>(false)
-
 const form = ref<Login.LoginReqest>({
   username: '',
   password: '',
+})
+
+const bgStyle = computed(() => {
+  const src = panelState.panelConfig.backgroundImageSrc
+  if (!src)
+    return undefined
+  return {
+    backgroundImage: `url(${src})`,
+  }
 })
 
 const loginPost = async () => {
@@ -33,25 +39,22 @@ const loginPost = async () => {
       authStore.setUserInfo(res.data)
 
       setTimeout(() => {
-        ms.success(`Hi ${res.data.name},${t('login.welcomeMessage')}`)
+        ms.success(`Hi ${res.data.name}, ${t('login.welcomeMessage')}`)
         loading.value = false
         router.push({ path: '/' })
-      }, 500)
+      }, 360)
     }
     else {
       loading.value = false
-      // captchaRef.value.refresh()
     }
   }
   catch (error) {
     loading.value = false
-    // 请检查网络或者服务器错误
     console.log(error)
   }
 }
 
 function handleSubmit() {
-  // 点击登录按钮触发
   loginPost()
 }
 
@@ -62,25 +65,43 @@ function handleChangeLanuage(value: Language) {
 </script>
 
 <template>
-  <div class="login-container">
-    <NCard class="login-card" style="border-radius: 20px;">
-      <div class="mb-5 flex items-center justify-end">
-        <div class="mr-2">
-          <SvgIcon icon="ion-language" style="width: 20;height: 20;" />
+  <div class="navio-login-page">
+    <div class="navio-login-wallpaper wallpaper" :style="bgStyle" />
+    <div class="navio-login-scrim" />
+
+    <div class="navio-login-card lg-popover">
+      <div class="navio-login-top">
+        <div class="navio-login-badge">
+          <span class="navio-login-dot" />
+          <span>Navio</span>
         </div>
-        <div class="min-w-[100px]">
-          <NSelect v-model:value="languageValue" class="login-select" size="small" :options="languageOptions" @update-value="handleChangeLanuage" />
+        <div class="navio-login-lang">
+          <SvgIcon icon="ion-language" style="width: 16px; height: 16px; opacity: 0.8;" />
+          <div class="w-[104px]">
+            <NSelect
+              v-model:value="languageValue"
+              class="navio-login-select"
+              size="small"
+              :options="languageOptions"
+              @update-value="handleChangeLanuage"
+            />
+          </div>
         </div>
       </div>
 
-      <div class="login-title  ">
-        <NGradientText :size="30" type="success" class="!font-bold">
-          {{ $t('common.appName') }}
-        </NGradientText>
+      <div class="navio-login-heading">
+        <h1>{{ panelState.panelConfig.logoText || $t('common.appName') }}</h1>
+        <p>{{ $t('login.welcomeMessage') }}</p>
       </div>
-      <NForm :model="form" label-width="100px" @keydown.enter="handleSubmit">
+
+      <NForm :model="form" :show-label="false" @keydown.enter="handleSubmit">
         <NFormItem>
-          <NInput v-model:value="form.username" class="login-input" :placeholder="$t('login.usernamePlaceholder')">
+          <NInput
+            v-model:value="form.username"
+            size="large"
+            class="navio-login-input"
+            :placeholder="$t('login.usernamePlaceholder')"
+          >
             <template #prefix>
               <SvgIcon icon="ph:user-bold" />
             </template>
@@ -88,152 +109,164 @@ function handleChangeLanuage(value: Language) {
         </NFormItem>
 
         <NFormItem>
-          <NInput v-model:value="form.password" class="login-input" type="password" :placeholder="$t('login.passwordPlaceholder')">
+          <NInput
+            v-model:value="form.password"
+            size="large"
+            class="navio-login-input"
+            type="password"
+            show-password-on="click"
+            :placeholder="$t('login.passwordPlaceholder')"
+          >
             <template #prefix>
               <SvgIcon icon="mdi:password-outline" />
             </template>
           </NInput>
         </NFormItem>
 
-        <!-- <NFormItem v-if="isShowCaptcha">
-          <div class="w-[120px] h-[34px] mr-[20px] rounded border flex cursor-pointer">
-            <Captcha ref="captchaRef" src="/api/captcha/getImage" />
-          </div>
-          <NInput v-model:value="form.vcode" type="text" placeholder="请输入图像验证码" />
-        </NFormItem> -->
-        <NFormItem style="margin-top: 10px">
-          <NButton class="login-submit" type="primary" block :loading="loading" @click="handleSubmit">
+        <div class="mt-2">
+          <NButton
+            class="navio-login-submit"
+            type="primary"
+            size="large"
+            block
+            :loading="loading"
+            @click="handleSubmit"
+          >
             {{ $t('login.loginButton') }}
           </NButton>
-        </NFormItem>
-
-        <!-- <div class="flex justify-end">
-          <NButton v-if="isShowRegister" quaternary type="info" class="flex" @click="$router.push({ path: '/register' })">
-            注册
-          </NButton>
-          <NButton quaternary type="info" class="flex" @click="$router.push({ path: '/resetPassword' })">
-            忘记密码?
-          </NButton>
-        </div> -->
-
-        <div class="login-powered flex justify-center">
-          Powered By <a href="https://github.com/liandu2024/AnGe-Panel" target="_blank" class="login-powered-link ml-[5px]">AnGe-Panel</a>
         </div>
       </NForm>
-    </NCard>
+    </div>
   </div>
 </template>
 
-  <style>
-    .login-container {
-        padding: 20px;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        height: 100vh;
-        background-color: #e6edf9;
-    }
+<style scoped>
+.navio-login-page {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 20% 20%, #2a2438 0%, #14121b 60%, #0e0d14 100%);
+}
 
-    /* 夜间模式 */
-    .dark .login-container{
-      background-color: rgb(43, 43, 43);
-    }
+.navio-login-wallpaper {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  filter: blur(18px);
+  transform: scale(1.08);
+}
 
-    @media (min-width: 600px) {
-        .login-card {
-            width: auto;
-            margin: 0px 10px;
-        }
-        .login-button {
-            width: 100%;
-        }
-    }
+.navio-login-scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 35%, rgba(16, 14, 24, 0.25), rgba(10, 9, 16, 0.56));
+}
 
-    .login-card {
-        margin: 20px;
-        width: 100%;
-        max-width: 360px;
-        min-width: 0;
-        border: 1px solid #c7d0dc !important;
-        outline: none;
-        background-color: rgba(255, 255, 255, 0.96);
-        box-shadow: none !important;
-    }
+.navio-login-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 400px;
+  padding: 28px 28px 30px;
+  border-radius: 24px;
+  color: #f6f4fb;
+}
 
-    @media (min-width: 600px) {
-      .login-card {
-        max-width: 420px;
-      }
-    }
+.navio-login-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
 
-  .login-title{
-    text-align: center;
-    margin: 20px;
-  }
+.navio-login-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
 
-  .login-input,
-  .login-submit,
-  .login-select {
-    --n-border-radius: 10px !important;
-  }
+.navio-login-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #c7d2fe, #a5f3fc);
+}
 
-  .login-card .n-input .n-input-wrapper,
-  .login-card .n-button,
-  .login-card .n-base-selection .n-base-selection-label {
-    border-radius: 10px !important;
-  }
+.navio-login-lang {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #e4dff0;
+}
 
-  .login-powered {
-    color: #64748b;
-  }
+.navio-login-heading {
+  text-align: center;
+  margin-bottom: 24px;
+}
 
-  .login-powered-link {
-    color: #475569;
-  }
+.navio-login-heading h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+}
 
-  .dark .login-card {
-    color: #1f2937;
-    background-color: rgba(255, 255, 255, 0.96) !important;
-    border-color: #c7d0dc !important;
-  }
+.navio-login-heading p {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: #cbc4da;
+}
 
-  .dark .login-card .n-input,
-  .dark .login-card .n-base-selection {
-    --n-color: #ffffff !important;
-    --n-color-focus: #ffffff !important;
-    --n-color-active: #ffffff !important;
-    --n-text-color: #111827 !important;
-    --n-placeholder-color: #64748b !important;
-    --n-icon-color: #64748b !important;
-    --n-border: 1px solid #cbd5e1 !important;
-    --n-border-hover: 1px solid #7dd3fc !important;
-    --n-border-focus: 1px solid #34d399 !important;
-    --n-border-active: 1px solid #34d399 !important;
-    --n-caret-color: #10b981 !important;
-    --n-box-shadow-focus: 0 0 0 2px rgba(52, 211, 153, 0.16) !important;
-  }
+.navio-login-select :deep(.n-base-selection) {
+  --n-border-radius: 999px !important;
+  --n-color: rgba(255, 255, 255, 0.10) !important;
+  --n-color-active: rgba(255, 255, 255, 0.16) !important;
+  --n-border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  --n-border-hover: 1px solid rgba(255, 255, 255, 0.32) !important;
+  --n-border-active: 1px solid rgba(165, 180, 252, 0.6) !important;
+  --n-border-focus: 1px solid rgba(165, 180, 252, 0.6) !important;
+  --n-text-color: #f6f4fb !important;
+  --n-arrow-color: rgba(246, 244, 251, 0.78) !important;
+}
 
-  .dark .login-card .n-input-wrapper,
-  .dark .login-card .n-input__input-el,
-  .dark .login-card .n-base-selection-label {
-    color: #111827 !important;
-    background-color: #ffffff !important;
-  }
+.navio-login-input {
+  --n-border-radius: 12px !important;
+  --n-color: rgba(255, 255, 255, 0.08) !important;
+  --n-color-focus: rgba(255, 255, 255, 0.13) !important;
+  --n-border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  --n-border-hover: 1px solid rgba(255, 255, 255, 0.32) !important;
+  --n-border-focus: 1px solid rgba(165, 180, 252, 0.65) !important;
+  --n-text-color: #ffffff !important;
+  --n-placeholder-color: rgba(235, 230, 245, 0.62) !important;
+  --n-icon-color: rgba(240, 236, 250, 0.84) !important;
+  --n-caret-color: #c7d2fe !important;
+}
 
-  .dark .login-card .n-input__placeholder,
-  .dark .login-card .n-base-selection-placeholder,
-  .dark .login-card .n-input__input-el::placeholder {
-    color: #64748b !important;
-    opacity: 1 !important;
-  }
+.navio-login-input :deep(.n-input__prefix) {
+  color: rgba(240, 236, 250, 0.84);
+  margin-right: 8px;
+}
 
-  .dark .login-card .svg-icon,
-  .dark .login-card .n-base-suffix,
-  .dark .login-card .n-base-selection-label__render-label {
-    color: #64748b !important;
-  }
-
-  .dark .login-card .login-submit .n-button__content {
-    color: #0f172a !important;
-  }
-  </style>
+.navio-login-submit {
+  height: 44px;
+  border-radius: 12px !important;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+</style>

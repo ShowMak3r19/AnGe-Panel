@@ -14,7 +14,7 @@ interface CurrentDate {
 
 const currentDate = ref<CurrentDate>({
   time: '--:--',
-  date: '------',
+  date: '--/--',
   week: '--',
 })
 
@@ -31,10 +31,8 @@ function updateCurrentDate() {
     currentDate.value.time = `${hours}:${minutes}`
   }
 
-  // 获取当前的日期
-  const day = now.getDate()
-  const month = now.getMonth() + 1 // 月份从0开始，所以要加1
-  // const year = now.getFullYear()
+  const day = String(now.getDate()).padStart(2, '0')
+  const month = String(now.getMonth() + 1).padStart(2, '0')
 
   const daysOfWeek = [
     t('deskModule.clock.sun'),
@@ -45,39 +43,66 @@ function updateCurrentDate() {
     t('deskModule.clock.fri'),
     t('deskModule.clock.sat'),
   ]
-  // const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
   currentDate.value.week = daysOfWeek[now.getDay()]
-  currentDate.value.date = `${month}-${day}`
+  currentDate.value.date = `${month}/${day}`
 }
 
-const updateClock = () => {
-  updateCurrentDate()
-}
-
-const intervalId = setInterval(updateClock, 1000)
+let intervalId: ReturnType<typeof setInterval> | null = null
 
 onMounted(() => {
-  updateClock()
   updateCurrentDate()
+  intervalId = setInterval(updateCurrentDate, 1000)
 })
 
 onBeforeUnmount(() => {
-  clearInterval(intervalId)
+  if (intervalId)
+    clearInterval(intervalId)
 })
 </script>
 
 <template>
-  <div class="clock w-full text-center">
-    <span class="clock-time text-2xl sm:text-2xl md:text-3xl font-[600]">
+  <div class="navio-clock select-none">
+    <div class="navio-clock-time">
       {{ currentDate.time }}
-    </span>
-    <div class="hidden sm:hidden md:block">
-      <span class="clock-date mr-1">
-        {{ currentDate.date }}
-      </span>
-      <span class="clock-week">
-        {{ currentDate.week }}
-      </span>
+    </div>
+    <div class="navio-clock-meta">
+      <span>{{ currentDate.date }}</span>
+      <span class="navio-clock-dot">·</span>
+      <span>{{ currentDate.week }}</span>
     </div>
   </div>
 </template>
+
+<style scoped>
+.navio-clock {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.navio-clock-time {
+  font-size: clamp(2rem, 4.4vw, 3.1rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--lg-ink-1);
+  text-shadow: var(--lg-text-shadow-strong);
+}
+
+.navio-clock-meta {
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: var(--lg-font-weight-body);
+  letter-spacing: 0.04em;
+  color: var(--lg-ink-3);
+  text-shadow: var(--lg-text-shadow);
+}
+
+.navio-clock-dot {
+  opacity: 0.65;
+}
+</style>

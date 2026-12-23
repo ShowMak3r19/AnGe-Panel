@@ -1,121 +1,97 @@
 <script setup lang="ts">
-import { NDivider, NGradientText } from 'naive-ui'
+import { NDivider } from 'naive-ui'
 import srcSvglogo from '@/assets/logo.svg'
-import srcGithub from '@/assets/about_image/github.png'
-import srcTelegram from '@/assets/about_image/telegram.svg'
-import srcMarket from '@/assets/about_image/market.svg'
 
-const versionName = '2.04'
+const versionName = '2.05'
 </script>
 
 <template>
-  <div class="pt-5">
-    <div class="flex flex-col items-center justify-center">
-      <img :src="srcSvglogo" width="100" height="100" alt="">
-      <div class="text-3xl font-semibold">
-        AnGe-Panel
+  <div class="about-wrap">
+    <div class="about-hero">
+      <div class="about-logo-ring">
+        <img :src="srcSvglogo" width="68" height="68" alt="Navio">
       </div>
-      <div class="text-xl">
-        <NGradientText type="info">
-          <a href="https://github.com/liandu2024/AnGe-Panel/releases" class="font-semibold" :title="$t('apps.about.viewUpdateLog')" target="_blank">Ver: {{ versionName }}</a>
-        </NGradientText>
+      <div class="about-name">
+        Navio
       </div>
-      <div class="mt-2">
-        <a href="https://github.com/liandu2024/AnGe-Panel/releases" target="_blank" class="link">{{ $t('apps.about.checkUpdate') }}</a>
+      <div class="about-version">
+        v{{ versionName }}
       </div>
+      <p class="about-tagline">
+        简洁、通透的自托管网站导航与网页收藏面板
+      </p>
     </div>
 
-    <NDivider style="margin:10px 0">
-      •
-    </NDivider>
-    <div class="flex flex-col items-center justify-center text-base">
-      <div class="flex mt-[10px] flex-wrap justify-center">
-        <div class="flex items-center mx-[10px]">
-          <img class="w-[20px] h-[20px] mr-[5px]" :src="srcGithub" alt="">
-          <a href="https://github.com/liandu2024/AnGe-Panel" target="_blank" class="link">Github</a>
-        </div>
-        <div class="flex items-center mx-[10px]">
-          <img class="w-[20px] h-[20px] mr-[5px]" :src="srcTelegram" alt="">
-          <a href="https://t.me/angeworld2024" target="_blank" class="link">安格视界TG群</a>
-        </div>
-        <div class="flex items-center mx-[10px]">
-          <img class="w-[20px] h-[20px] mr-[5px]" :src="srcMarket" alt="">
-          <a href="https://blog.angeworld.cc/market" target="_blank" class="link">安格超市</a>
-        </div>
-      </div>
+    <NDivider style="margin: 18px 0;" />
 
-      <div class="mt-5 flex flex-wrap justify-center gap-3">
-        <a
-          href="https://ai.superdoor.top"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="ai-link-button ai-link-button-primary"
-        >
-          SUPERDOOR（订阅制AI接口）
-        </a>
-        <a
-          href="https://ai.opendoor.sbs"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="ai-link-button ai-link-button-info"
-        >
-          OPENDOOR（按需付费AI接口）
-        </a>
-      </div>
-
-      <div class="mt-4 text-sm text-gray-500">
-        <a href="https://github.com/hslr-s/sun-panel" target="_blank" class="link">本项目基于 Sun-Panel 开源版 v1.3.0 二次开发</a>
-      </div>
+    <div class="about-credits">
+      <div>基于 <a href="https://github.com/hslr-s/sun-panel" target="_blank" rel="noopener noreferrer" class="about-link">Sun-Panel v1.3.0</a> 开源项目二次开发与视觉重构</div>
     </div>
   </div>
 </template>
 
-<style>
-.link{
-    color:rgb(0, 89, 255)
+<style scoped>
+.about-wrap {
+  padding: 28px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
-.ai-link-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 34px;
-    padding: 0 14px;
-    border-radius: 8px;
-    border: 1px solid transparent;
-    font-size: 14px;
-    font-weight: 600;
-    text-decoration: none;
-    transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+.about-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
-.ai-link-button-primary {
-    color: #0f5132;
-    background-color: rgba(24, 160, 88, .14);
-    border-color: rgba(24, 160, 88, .28);
+.about-logo-ring {
+  width: 92px;
+  height: 92px;
+  border-radius: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--lg-modal-panel-bg);
+  border: 1px solid var(--lg-modal-border);
+  margin-bottom: 14px;
 }
 
-.ai-link-button-primary:hover {
-    color: #0a3d26;
-    background-color: rgba(24, 160, 88, .22);
+.about-name {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
 }
 
-.ai-link-button-info {
-    color: #12446f;
-    background-color: rgba(32, 128, 240, .14);
-    border-color: rgba(32, 128, 240, .28);
+.about-version {
+  margin-top: 6px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: rgba(143, 168, 255, 0.16);
+  border: 1px solid rgba(143, 168, 255, 0.34);
 }
 
-.ai-link-button-info:hover {
-    color: #0b3154;
-    background-color: rgba(32, 128, 240, .22);
+.about-tagline {
+  margin: 12px 0 0;
+  font-size: 13.5px;
+  opacity: 0.76;
 }
 
-.dark .ai-link-button-primary {
-    color: #d1fae5 !important;
+.about-credits {
+  font-size: 13px;
+  opacity: 0.72;
+  text-align: center;
 }
 
-.dark .ai-link-button-info {
-    color: #dbeafe !important;
+.about-link {
+  color: #8fa8ff;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.about-link:hover {
+  text-decoration: underline;
 }
 </style>

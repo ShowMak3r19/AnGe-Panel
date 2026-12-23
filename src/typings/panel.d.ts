@@ -38,6 +38,9 @@ declare namespace Panel {
         panelConfig:panelConfig
     }
 
+    type GlassPreset = 'crystal' | 'frosted' | 'obsidian'
+    type WebpageLayout = 'single' | 'double'
+
     interface panelConfig{
         backgroundImageSrc?:string
         backgroundBlur?:number
@@ -55,7 +58,7 @@ declare namespace Panel {
         searchBoxSearchIcon?:boolean
         marginTop?:number
         marginBottom?:number
-        maxWidth?:number
+        maxWidth?:number | string
         maxWidthUnit:string
         marginX?:number
         paddingTop?:number
@@ -65,6 +68,13 @@ declare namespace Panel {
         floatingToolsPosition?: 'right-top' | 'right-middle' | 'right-bottom'
         leftCatalogShow?: boolean
         rightScrollBarShow?: boolean
+
+        // Liquid glass visual config
+        glassPreset?: GlassPreset
+        glassOpacity?: number
+        glassBlur?: number
+        groupTrayShow?: boolean
+        webpageLayout?: WebpageLayout
 
         // Spacing (px)
         searchToBelowGapPx?: number

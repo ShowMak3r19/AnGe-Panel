@@ -206,8 +206,8 @@ function getGroupListOptions() {
 </script>
 
 <template>
-  <NModal v-model:show="show" preset="card" size="small" style="width: 600px;border-radius: 1rem;" :title="modalTitle">
-    <div class="h-[600px] overflow-auto p-[5px]">
+  <NModal v-model:show="show" preset="card" size="small" style="max-width: 600px; width: 92vw; border-radius: 20px;" :title="modalTitle">
+    <div class="max-h-[72vh] overflow-auto p-[6px]">
       <NForm ref="formRef" :model="model" :rules="rules">
         <div class="mb-3">
           <div class="flex items-center justify-between gap-4">

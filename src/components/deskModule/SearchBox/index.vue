@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineEmits, onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { NAvatar, NCheckbox } from 'naive-ui'
 import { SvgIcon } from '@/components/common'
 import { useModuleConfig } from '@/store/modules'
@@ -13,9 +13,11 @@ import SvgSrcGoogle from '@/assets/search_engine_svg/google.svg'
 withDefaults(defineProps<{
   background?: string
   textColor?: string
+  matchCount?: number | null
 }>(), {
-  background: '#2a2a2a6b',
-  textColor: 'white',
+  background: '',
+  textColor: '#ffffff',
+  matchCount: null,
 })
 
 const emits = defineEmits(['itemSearch'])
@@ -32,6 +34,9 @@ const authStore = useAuthStore()
 const searchTerm = ref('')
 const isFocused = ref(false)
 const searchSelectListShow = ref(false)
+const rootRef = ref<HTMLElement | null>(null)
+const inputRef = ref<HTMLInputElement | null>(null)
+
 const defaultSearchEngineList = ref<DeskModule.SearchBox.SearchEngine[]>([
   {
     iconSrc: SvgSrcGoogle,
@@ -52,22 +57,21 @@ const defaultSearchEngineList = ref<DeskModule.SearchBox.SearchEngine[]>([
 
 const defaultState: State = {
   currentSearchEngine: defaultSearchEngineList.value[0],
-  searchEngineList: [] || defaultSearchEngineList,
+  searchEngineList: defaultSearchEngineList.value,
   newWindowOpen: false,
 }
 
 const state = ref<State>({ ...defaultState })
 
-const onFocus = (): void => {
+function onFocus() {
   isFocused.value = true
 }
 
-const onBlur = (): void => {
+function onBlur() {
   isFocused.value = false
 }
 
 function handleEngineClick() {
-  // 访客模式不允许修改
   if (authStore.visitMode === VisitMode.VISIT_MODE_PUBLIC)
     return
   searchSelectListShow.value = !searchSelectListShow.value
@@ -79,11 +83,18 @@ function handleEngineUpdate(engine: DeskModule.SearchBox.SearchEngine) {
   searchSelectListShow.value = false
 }
 
+function replaceOrAppendKeywordToUrl(url: string, keyword: string) {
+  if (url.includes('%s'))
+    return url.replace('%s', encodeURIComponent(keyword))
+  return url + (keyword ? `${encodeURIComponent(keyword)}` : '')
+}
+
 function handleSearchClick() {
+  const keyword = searchTerm.value.trim()
+  if (!keyword)
+    return
   const url = state.value.currentSearchEngine.url
-  const keyword = searchTerm
-  // 如果网址中存在 %s，则直接替换为关键字
-  const fullUrl = replaceOrAppendKeywordToUrl(url, keyword.value)
+  const fullUrl = replaceOrAppendKeywordToUrl(url, keyword)
   handleClearSearchTerm()
   if (state.value.newWindowOpen)
     window.open(fullUrl)
@@ -91,114 +102,316 @@ function handleSearchClick() {
     window.location.href = fullUrl
 }
 
-function replaceOrAppendKeywordToUrl(url: string, keyword: string) {
-  // 如果网址中存在 %s，则直接替换为关键字
-  if (url.includes('%s'))
-    return url.replace('%s', encodeURIComponent(keyword))
-
-  // 如果网址中不存在 %s，则将关键字追加到末尾
-  return url + (keyword ? `${encodeURIComponent(keyword)}` : '')
-}
-
-const handleItemSearch = () => {
+function handleItemSearch() {
   emits('itemSearch', searchTerm.value)
 }
 
 function handleClearSearchTerm() {
   searchTerm.value = ''
-  emits('itemSearch', searchTerm.value)
+  emits('itemSearch', '')
+}
+
+function handleDocumentClick(e: MouseEvent) {
+  if (!searchSelectListShow.value)
+    return
+  if (rootRef.value && !rootRef.value.contains(e.target as Node))
+    searchSelectListShow.value = false
+}
+
+function handleGlobalKeydown(e: KeyboardEvent) {
+  if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey)
+    return
+  const target = e.target as HTMLElement | null
+  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable))
+    return
+  e.preventDefault()
+  inputRef.value?.focus()
 }
 
 onMounted(() => {
-  moduleConfig.getValueByNameFromCloud<State>('deskModuleSearchBox').then(({ code, data }) => {
-    if (code === 0)
-      state.value = data || defaultState
+  moduleConfig.getValueByNameFromCloud<State>(moduleConfigName).then(({ code, data }) => {
+    if (code === 0 && data?.currentSearchEngine)
+      state.value = { ...defaultState, ...data }
     else
-      state.value = defaultState
+      state.value = { ...defaultState }
   })
+  document.addEventListener('click', handleDocumentClick)
+  document.addEventListener('keydown', handleGlobalKeydown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleDocumentClick)
+  document.removeEventListener('keydown', handleGlobalKeydown)
 })
 </script>
 
 <template>
-  <div class="search-box w-full" @keydown.enter="handleSearchClick" @keydown.esc="handleClearSearchTerm">
-    <div class="search-container flex rounded-2xl items-center justify-center text-white w-full" :style="{ background, color: textColor }" :class="{ focused: isFocused }">
-      <div class="search-box-btn-engine w-[40px] flex justify-center cursor-pointer" @click="handleEngineClick">
-        <NAvatar :src="state.currentSearchEngine.iconSrc" style="background-color: transparent;" :size="20" />
-      </div>
+  <div ref="rootRef" class="navio-search-box" @keydown.enter="handleSearchClick" @keydown.esc="handleClearSearchTerm">
+    <div class="navio-search-shell lg-bar" :class="{ 'is-focused': isFocused }">
+      <button
+        type="button"
+        class="navio-engine-trigger"
+        :title="state.currentSearchEngine.title"
+        @click.stop="handleEngineClick"
+      >
+        <NAvatar :src="state.currentSearchEngine.iconSrc" style="background-color: transparent;" :size="19" />
+      </button>
 
-      <input v-model="searchTerm" :placeholder="$t('deskModule.searchBox.inputPlaceholder')" @focus="onFocus" @blur="onBlur" @input="handleItemSearch">
+      <input
+        ref="inputRef"
+        v-model="searchTerm"
+        class="navio-search-input"
+        :placeholder="$t('deskModule.searchBox.inputPlaceholder')"
+        @focus="onFocus"
+        @blur="onBlur"
+        @input="handleItemSearch"
+      >
 
-      <div v-if="searchTerm !== ''" class="search-box-btn-clear w-[25px] mr-[10px] flex justify-center cursor-pointer" @click="handleClearSearchTerm">
-        <SvgIcon style="width: 20px;height: 20px;" icon="line-md:close-small" />
-      </div>
-      <div class="search-box-btn-search w-[25px] flex justify-center cursor-pointer" @click="handleSearchClick">
-        <SvgIcon style="width: 20px;height: 20px;" icon="iconamoon:search-fill" />
-      </div>
+      <span v-if="searchTerm && matchCount !== null" class="navio-match-chip">
+        {{ matchCount }}
+      </span>
+
+      <span v-else-if="!isFocused && !searchTerm" class="navio-kbd-hint">/</span>
+
+      <button
+        v-if="searchTerm !== ''"
+        type="button"
+        class="navio-search-icon-btn"
+        :title="$t('common.cancel')"
+        @click="handleClearSearchTerm"
+      >
+        <SvgIcon style="width: 18px; height: 18px;" icon="line-md:close-small" />
+      </button>
+
+      <button
+        type="button"
+        class="navio-search-submit-btn"
+        :title="state.currentSearchEngine.title"
+        @click="handleSearchClick"
+      >
+        <SvgIcon style="width: 17px; height: 17px;" icon="iconamoon:search-fill" />
+      </button>
     </div>
 
-    <!-- 搜索引擎选择 -->
-    <div v-if="searchSelectListShow" class="w-full mt-[10px] rounded-xl p-[10px]" :style="{ background }">
-      <div class="flex items-center">
-        <div class="flex items-center">
-          <div
-            v-for="item, index in defaultSearchEngineList"
+    <transition name="navio-pop">
+      <div v-if="searchSelectListShow" class="navio-engine-popover lg-popover">
+        <div class="navio-engine-grid">
+          <button
+            v-for="(item, index) in defaultSearchEngineList"
             :key="index"
-            :title="item.title"
-            class="w-[40px] h-[40px] mr-[10px]  cursor-pointer bg-[#ffffff] flex items-center justify-center rounded-xl"
+            type="button"
+            class="navio-engine-pill"
+            :class="{ 'is-active': state.currentSearchEngine.title === item.title }"
             @click="handleEngineUpdate(item)"
           >
-            <NAvatar :src="item.iconSrc" style="background-color: transparent;" :size="20" />
-          </div>
-        <!-- <div class="w-[40px] h-[40px] ml-[10px] flex justify-center items-center cursor-pointer" @click="handleEngineClick">
-          <NAvatar style="background-color: transparent;" :size="30">
-            <SvgIcon icon="lets-icons:setting-alt-fill" style="font-size: 20px;" />
-          </NAvatar>
-        </div> -->
+            <NAvatar :src="item.iconSrc" style="background-color: transparent;" :size="18" />
+            <span>{{ item.title }}</span>
+          </button>
+        </div>
+
+        <div class="navio-engine-footer">
+          <NCheckbox
+            v-model:checked="state.newWindowOpen"
+            @update:checked="moduleConfig.saveToCloud(moduleConfigName, state)"
+          >
+            <span class="text-xs text-white/90">
+              {{ $t('deskModule.searchBox.openWithNewOpen') }}
+            </span>
+          </NCheckbox>
         </div>
       </div>
-
-      <div class="mt-[10px]">
-        <NCheckbox v-model:checked="state.newWindowOpen" @update-checked="moduleConfig.saveToCloud(moduleConfigName, state)">
-          <span :style="{ color: textColor }">
-            {{ $t('deskModule.searchBox.openWithNewOpen') }}
-          </span>
-        </NCheckbox>
-      </div>
-    </div>
+    </transition>
   </div>
 </template>
 
 <style scoped>
-.search-container {
-  border: 1px solid #ccc;
-  transition: box-shadow 0.5s,backdrop-filter 0.5s;
-  padding: 2px 10px;
-  backdrop-filter:blur(2px)
-}
-
-.focused, .search-container:hover {
-  box-shadow: 0px 0px 30px -5px rgba(41, 41, 41, 0.45);
-  -webkit-box-shadow: 0px 0px 30px -5px rgba(0, 0, 0, 0.45);
-  -moz-box-shadow: 0px 0px 30px -5px rgba(0, 0, 0, 0.45);
-  backdrop-filter:blur(5px)
-}
-
-.before {
-  left: 10px;
-}
-
-.after {
-  right: 10px;
-}
-
-input {
-  background-color: transparent;
-  box-sizing: border-box;
+.navio-search-box {
+  position: relative;
   width: 100%;
-  height: 40px;
-  padding: 10px 5px;
-  border: none;
+}
+
+.navio-search-shell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 48px;
+  padding: 4px 6px 4px 8px;
+  border-radius: 16px;
+  color: var(--lg-ink-1);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+}
+
+.navio-search-shell:hover,
+.navio-search-shell.is-focused {
+  border-color: var(--lg-border-hover);
+  box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.navio-engine-trigger {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.navio-engine-trigger:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.navio-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  background: transparent;
+  border: 0;
   outline: none;
-  font-size: 17px;
+  color: var(--lg-ink-1);
+  font-size: 15px;
+  font-weight: var(--lg-font-weight-body);
+  padding: 0 6px;
+  text-shadow: var(--lg-text-shadow);
+}
+
+.navio-search-input::placeholder {
+  color: var(--lg-ink-3);
+  opacity: 0.82;
+}
+
+.navio-match-chip {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--lg-ink-1);
+  flex-shrink: 0;
+}
+
+.navio-kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--lg-ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+  margin-right: 2px;
+}
+
+.navio-search-icon-btn,
+.navio-search-submit-btn {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--lg-ink-1);
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.navio-search-icon-btn {
+  background: transparent;
+}
+
+.navio-search-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.navio-search-submit-btn {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.navio-search-submit-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.navio-engine-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.navio-engine-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.navio-engine-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+  color: #f4f1f8;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.navio-engine-pill:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.navio-engine-pill.is-active {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+}
+
+.navio-engine-footer {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.navio-pop-enter-active,
+.navio-pop-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.navio-pop-enter-from,
+.navio-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+@media (max-width: 640px) {
+  .navio-kbd-hint {
+    display: none;
+  }
+
+  .navio-search-shell {
+    height: 44px;
+    border-radius: 14px;
+  }
+
+  .navio-search-input {
+    font-size: 14px;
+  }
 }
 </style>

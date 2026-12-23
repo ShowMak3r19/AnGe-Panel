@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
 import { NModal } from 'naive-ui'
+
 const props = defineProps<{
   title?: string
   show: boolean
@@ -10,7 +11,6 @@ const props = defineProps<{
 const emit = defineEmits<Emit>()
 interface Emit {
   (e: 'update:show', show: boolean): void
-//   (e: 'done', item: Panel.Info): void// 创建完成
 }
 
 const attrs = useAttrs()
@@ -20,7 +20,6 @@ const bindAttrs = computed<{ class: string; style: string }>(() => ({
   style: (attrs.style as string) || '',
 }))
 
-// 更新值父组件传来的值
 const showModal = computed({
   get: () => props.show,
   set: (show: boolean) => {
@@ -30,14 +29,21 @@ const showModal = computed({
 </script>
 
 <template>
-  <NModal v-model:show="showModal" preset="card" :size="size" v-bind="bindAttrs" style="border-radius: 1rem;" :style="$parent" :title="title">
+  <NModal
+    v-model:show="showModal"
+    preset="card"
+    :size="size"
+    v-bind="bindAttrs"
+    style="border-radius: 20px;"
+    :title="title"
+  >
     <template #cover>
       <slot name="cover" />
     </template>
     <template #header>
       <slot name="header" />
     </template>
-    <template #eader-extra>
+    <template #header-extra>
       <slot name="header-extra" />
     </template>
     <template #footer>

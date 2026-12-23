@@ -8,6 +8,8 @@
 .app-icon-small-icon:has(.icon-img-wrapper) {
   border: 0 !important;
   background: transparent !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.28));
 }
 
 .item-icon > .icon-img-wrapper {

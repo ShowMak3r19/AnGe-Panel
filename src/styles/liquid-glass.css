@@ -1,0 +1,179 @@
+/* ==========================================================================
+ * Navio Liquid Glass Design System
+ * Optical layering for crystal / frosted / obsidian glass over wallpapers.
+ * ========================================================================== */
+
+:root {
+  --lg-alpha: 0.14;
+  --lg-blur: 12px;
+  --lg-sat: 136%;
+  --lg-radius-pill: 999px;
+  --lg-radius-sm: 12px;
+  --lg-radius-md: 16px;
+  --lg-radius-lg: 22px;
+  --lg-radius-xl: 26px;
+
+  /* Dark obsidian-mist glass harmonized for misty/dark wallpapers */
+  --lg-glass-rgb: 20 17 28;
+  --lg-glass-elevated-rgb: 28 24 38;
+  --lg-accent-rgb: 156 176 255;
+
+  /* Primary glass surfaces linked to --lg-alpha */
+  --lg-surface-tray: rgb(var(--lg-glass-rgb) / clamp(0.12, var(--lg-alpha), 0.78));
+  --lg-surface-bar: rgb(var(--lg-glass-rgb) / clamp(0.24, calc(var(--lg-alpha) + 0.14), 0.82));
+  --lg-surface-card: rgb(var(--lg-glass-rgb) / clamp(0.18, calc(var(--lg-alpha) + 0.10), 0.78));
+  --lg-surface-card-hover: rgb(var(--lg-glass-elevated-rgb) / clamp(0.28, calc(var(--lg-alpha) + 0.18), 0.86));
+  --lg-surface-pill: rgb(255 255 255 / 0.12);
+  --lg-surface-pill-active: rgb(255 255 255 / 0.26);
+  --lg-surface-popover: rgb(22 20 31 / 0.86);
+
+  /* Crisp 1px glass perimeter & subtle top specular rim */
+  --lg-border: rgba(255, 255, 255, 0.22);
+  --lg-border-subtle: rgba(255, 255, 255, 0.16);
+  --lg-border-hover: rgba(255, 255, 255, 0.36);
+  --lg-rim-top: rgba(255, 255, 255, 0.30);
+
+  /* Shadows */
+  --lg-shadow-tray: 0 12px 34px -18px rgba(0, 0, 0, 0.42);
+  --lg-shadow-bar: 0 10px 30px -14px rgba(0, 0, 0, 0.44);
+  --lg-shadow-card: 0 8px 22px -14px rgba(0, 0, 0, 0.36);
+  --lg-shadow-card-hover: 0 14px 30px -14px rgba(0, 0, 0, 0.48);
+
+  /* High-contrast solid ink palette (never muddy semi-transparent grey over wallpaper) */
+  --lg-ink-1: #ffffff;
+  --lg-ink-2: #f1edf7;
+  --lg-ink-3: #d8d1e4;
+  --lg-ink-hover: #ffffff;
+  --lg-pin-ink: #bfe3ff;
+  --lg-pin-bg: rgba(125, 211, 252, 0.16);
+  --lg-pin-border: rgba(186, 230, 253, 0.34);
+
+  /* Tight legibility shadows (no wide smoky halo) */
+  --lg-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72), 0 0 4px rgba(0, 0, 0, 0.32);
+  --lg-text-shadow-strong: 0 2px 6px rgba(0, 0, 0, 0.65), 0 1px 2px rgba(0, 0, 0, 0.78);
+  --lg-font-weight-body: 500;
+  --lg-font-weight-title: 600;
+  --lg-font-weight-heading: 700;
+
+  /* Modal / control protected glass */
+  --lg-modal-bg: rgba(24, 22, 31, 0.86);
+  --lg-modal-panel-bg: rgba(255, 255, 255, 0.05);
+  --lg-modal-border: rgba(255, 255, 255, 0.14);
+  --lg-modal-shadow: 0 24px 64px -20px rgba(0, 0, 0, 0.65);
+
+  /* Scrollbar */
+  --sp-scrollbar-width: 10px;
+  --sp-ui-radius: 14px;
+}
+
+/* Crystal Tier (glassOpacity <= 30%): lighter outer shadow, crisp rim, boosted CJK weight */
+:root[data-glass-tier="crystal"] {
+  --lg-surface-tray: rgb(var(--lg-glass-rgb) / clamp(0.10, var(--lg-alpha), 0.30));
+  --lg-surface-bar: rgb(var(--lg-glass-rgb) / clamp(0.22, calc(var(--lg-alpha) + 0.12), 0.42));
+  --lg-surface-card: rgb(var(--lg-glass-rgb) / clamp(0.15, calc(var(--lg-alpha) + 0.08), 0.36));
+  --lg-surface-card-hover: rgb(var(--lg-glass-elevated-rgb) / clamp(0.24, calc(var(--lg-alpha) + 0.16), 0.48));
+  --lg-border: rgba(255, 255, 255, 0.24);
+  --lg-border-subtle: rgba(255, 255, 255, 0.18);
+  --lg-border-hover: rgba(255, 255, 255, 0.38);
+  --lg-rim-top: rgba(255, 255, 255, 0.34);
+  --lg-shadow-tray: 0 6px 20px -12px rgba(0, 0, 0, 0.26);
+  --lg-shadow-bar: 0 8px 22px -12px rgba(0, 0, 0, 0.30);
+  --lg-shadow-card: 0 4px 14px -10px rgba(0, 0, 0, 0.22);
+  --lg-shadow-card-hover: 0 10px 24px -12px rgba(0, 0, 0, 0.34);
+  --lg-font-weight-body: 600;
+  --lg-font-weight-title: 600;
+  --lg-font-weight-heading: 700;
+}
+
+/* Obsidian Tier (glassOpacity >= 56%): deep warm obsidian clarity */
+:root[data-glass-tier="obsidian"] {
+  --lg-glass-rgb: 16 14 20;
+  --lg-glass-elevated-rgb: 24 21 30;
+  --lg-border: rgba(255, 255, 255, 0.14);
+  --lg-border-subtle: rgba(255, 255, 255, 0.09);
+  --lg-rim-top: rgba(255, 255, 255, 0.16);
+}
+
+/* Light Theme Adjustments: luminous mist-pearl surfaces for controls & modals */
+:root[data-theme="light"] {
+  --lg-modal-bg: rgba(252, 251, 255, 0.88);
+  --lg-modal-panel-bg: rgba(30, 27, 46, 0.04);
+  --lg-modal-border: rgba(30, 27, 46, 0.12);
+  --lg-modal-shadow: 0 24px 60px -20px rgba(24, 20, 42, 0.26);
+}
+
+/* Reusable Liquid Glass Surface Utilities */
+.lg-bar {
+  background: var(--lg-surface-bar);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-shadow-bar), inset 0 1px 0 var(--lg-rim-top);
+  backdrop-filter: blur(max(12px, var(--lg-blur))) saturate(var(--lg-sat));
+  -webkit-backdrop-filter: blur(max(12px, var(--lg-blur))) saturate(var(--lg-sat));
+}
+
+.lg-tray {
+  background: var(--lg-surface-tray);
+  border: 1px solid var(--lg-border-subtle);
+  box-shadow: var(--lg-shadow-tray), inset 0 1px 0 var(--lg-rim-top);
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  transition: border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.lg-card {
+  background: var(--lg-surface-card);
+  border: 1px solid var(--lg-border-subtle);
+  box-shadow: var(--lg-shadow-card), inset 0 1px 0 var(--lg-rim-top);
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease;
+}
+
+.lg-card:hover {
+  background: var(--lg-surface-card-hover);
+  border-color: var(--lg-border-hover);
+  box-shadow: var(--lg-shadow-card-hover), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.lg-popover {
+  background: var(--lg-surface-popover);
+  border: 1px solid var(--lg-border);
+  box-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.52), inset 0 1px 0 var(--lg-rim-top);
+  backdrop-filter: blur(max(18px, var(--lg-blur))) saturate(150%);
+  -webkit-backdrop-filter: blur(max(18px, var(--lg-blur))) saturate(150%);
+}
+
+/* Global Liquid Glass Modal & Dropdown Skin (Naive UI harmonization) */
+.n-modal-mask {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  background-color: rgba(10, 9, 16, 0.45) !important;
+}
+
+.n-modal.n-card,
+.n-card.n-modal {
+  background: var(--lg-modal-bg) !important;
+  border: 1px solid var(--lg-modal-border) !important;
+  box-shadow: var(--lg-modal-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+  backdrop-filter: blur(26px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(165%) !important;
+  border-radius: 20px !important;
+}
+
+.dark .n-modal.n-card,
+.dark .n-card.n-modal {
+  color: #f4f1fa;
+}
+
+.n-upload-dragger {
+  background-color: var(--lg-modal-panel-bg) !important;
+  border-color: var(--lg-modal-border) !important;
+}
+
+.n-dropdown-menu {
+  border: 1px solid var(--lg-modal-border) !important;
+  box-shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.45) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+  border-radius: 14px !important;
+}
