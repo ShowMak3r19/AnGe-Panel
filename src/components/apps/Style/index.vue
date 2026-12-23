@@ -159,7 +159,7 @@ function resetPanelConfig() {
         <div class="control-row">
           <div class="control-label">
             <span>{{ $t('apps.baseSettings.glassOpacity') }}</span>
-            <span class="value-badge">{{ panelState.panelConfig.glassOpacity ?? 14 }}%</span>
+            <span class="value-badge">{{ panelState.panelConfig.glassOpacity ?? 8 }}%</span>
           </div>
           <NSlider v-model:value="panelState.panelConfig.glassOpacity" :min="0" :max="95" :step="1" />
         </div>
@@ -167,7 +167,7 @@ function resetPanelConfig() {
         <div class="control-row">
           <div class="control-label">
             <span>{{ $t('apps.baseSettings.glassBlur') }}</span>
-            <span class="value-badge">{{ panelState.panelConfig.glassBlur ?? 12 }}px</span>
+            <span class="value-badge">{{ panelState.panelConfig.glassBlur ?? 0 }}px</span>
           </div>
           <NSlider v-model:value="panelState.panelConfig.glassBlur" :min="0" :max="32" :step="1" />
         </div>
@@ -336,7 +336,7 @@ function resetPanelConfig() {
           <NSwitch v-model:value="panelState.panelConfig.searchBoxSearchIcon" size="small" />
         </div>
         <div class="switch-item">
-          <span>左侧分组目录</span>
+          <span>显示顶部分组标签栏</span>
           <NSwitch v-model:value="panelState.panelConfig.leftCatalogShow" size="small" />
         </div>
         <div class="switch-item">

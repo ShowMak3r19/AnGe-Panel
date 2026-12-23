@@ -4,9 +4,9 @@
  * ========================================================================== */
 
 :root {
-  --lg-alpha: 0.14;
-  --lg-blur: 12px;
-  --lg-sat: 136%;
+  --lg-alpha: 0.08;
+  --lg-blur: 0px;
+  --lg-sat: 112%;
   --lg-radius-pill: 999px;
   --lg-radius-sm: 12px;
   --lg-radius-md: 16px;
@@ -66,22 +66,24 @@
   --sp-ui-radius: 14px;
 }
 
-/* Crystal Tier (glassOpacity <= 30%): lighter outer shadow, crisp rim, boosted CJK weight */
+/* Crystal Tier (glassOpacity <= 30%): ultra-clear glass over character/scenic wallpapers */
 :root[data-glass-tier="crystal"] {
-  --lg-surface-tray: rgb(var(--lg-glass-rgb) / clamp(0.10, var(--lg-alpha), 0.30));
-  --lg-surface-bar: rgb(var(--lg-glass-rgb) / clamp(0.22, calc(var(--lg-alpha) + 0.12), 0.42));
-  --lg-surface-card: rgb(var(--lg-glass-rgb) / clamp(0.15, calc(var(--lg-alpha) + 0.08), 0.36));
-  --lg-surface-card-hover: rgb(var(--lg-glass-elevated-rgb) / clamp(0.24, calc(var(--lg-alpha) + 0.16), 0.48));
-  --lg-border: rgba(255, 255, 255, 0.24);
-  --lg-border-subtle: rgba(255, 255, 255, 0.18);
+  --lg-surface-tray: rgb(var(--lg-glass-rgb) / clamp(0.04, var(--lg-alpha), 0.30));
+  --lg-surface-bar: rgb(var(--lg-glass-rgb) / clamp(0.14, calc(var(--lg-alpha) + 0.08), 0.38));
+  --lg-surface-card: rgb(var(--lg-glass-rgb) / clamp(0.08, calc(var(--lg-alpha) + 0.05), 0.34));
+  --lg-surface-card-hover: rgb(var(--lg-glass-elevated-rgb) / clamp(0.18, calc(var(--lg-alpha) + 0.14), 0.46));
+  --lg-border: rgba(255, 255, 255, 0.22);
+  --lg-border-subtle: rgba(255, 255, 255, 0.16);
   --lg-border-hover: rgba(255, 255, 255, 0.38);
-  --lg-rim-top: rgba(255, 255, 255, 0.34);
-  --lg-shadow-tray: 0 6px 20px -12px rgba(0, 0, 0, 0.26);
-  --lg-shadow-bar: 0 8px 22px -12px rgba(0, 0, 0, 0.30);
+  --lg-rim-top: rgba(255, 255, 255, 0.30);
+  --lg-shadow-tray: 0 4px 16px -10px rgba(0, 0, 0, 0.24);
+  --lg-shadow-bar: 0 6px 18px -10px rgba(0, 0, 0, 0.28);
   --lg-shadow-card: 0 4px 14px -10px rgba(0, 0, 0, 0.22);
   --lg-shadow-card-hover: 0 10px 24px -12px rgba(0, 0, 0, 0.34);
+  --lg-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.82), 0 0 4px rgba(0, 0, 0, 0.44);
+  --lg-text-shadow-strong: 0 1px 3px rgba(0, 0, 0, 0.86), 0 0 6px rgba(0, 0, 0, 0.48);
   --lg-font-weight-body: 600;
-  --lg-font-weight-title: 600;
+  --lg-font-weight-title: 700;
   --lg-font-weight-heading: 700;
 }
 
@@ -107,8 +109,8 @@
   background: var(--lg-surface-bar);
   border: 1px solid var(--lg-border);
   box-shadow: var(--lg-shadow-bar), inset 0 1px 0 var(--lg-rim-top);
-  backdrop-filter: blur(max(12px, var(--lg-blur))) saturate(var(--lg-sat));
-  -webkit-backdrop-filter: blur(max(12px, var(--lg-blur))) saturate(var(--lg-sat));
+  backdrop-filter: blur(max(6px, var(--lg-blur))) saturate(var(--lg-sat));
+  -webkit-backdrop-filter: blur(max(6px, var(--lg-blur))) saturate(var(--lg-sat));
 }
 
 .lg-tray {

@@ -133,10 +133,10 @@ export function useTheme() {
       const root = document.documentElement
       const opacity = typeof opacityVal === 'number' && !Number.isNaN(opacityVal)
         ? Math.max(0, Math.min(95, opacityVal))
-        : 14
+        : 8
       const blur = typeof blurVal === 'number' && !Number.isNaN(blurVal)
         ? Math.max(0, Math.min(32, blurVal))
-        : 12
+        : 0
       const alpha = Number((opacity / 100).toFixed(3))
 
       let tier: 'crystal' | 'frosted' | 'obsidian' = 'frosted'

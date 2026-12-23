@@ -2,9 +2,13 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { t } from '@/locales'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   hideSecond?: boolean
-}>()
+  compact?: boolean
+}>(), {
+  hideSecond: false,
+  compact: false,
+})
 
 interface CurrentDate {
   time: string
@@ -61,15 +65,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="navio-clock select-none">
-    <div class="navio-clock-time">
+  <div class="navio-clock select-none" :class="{ 'is-compact': compact }">
+    <span class="navio-clock-time">
       {{ currentDate.time }}
-    </div>
-    <div class="navio-clock-meta">
+    </span>
+    <span class="navio-clock-meta">
       <span>{{ currentDate.date }}</span>
       <span class="navio-clock-dot">·</span>
       <span>{{ currentDate.week }}</span>
-    </div>
+    </span>
   </div>
 </template>
 
@@ -82,7 +86,7 @@ onBeforeUnmount(() => {
 }
 
 .navio-clock-time {
-  font-size: clamp(2rem, 4.4vw, 3.1rem);
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
   font-weight: 700;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
@@ -91,18 +95,44 @@ onBeforeUnmount(() => {
 }
 
 .navio-clock-meta {
-  margin-top: 4px;
+  margin-top: 3px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
+  gap: 5px;
+  font-size: 12px;
   font-weight: var(--lg-font-weight-body);
-  letter-spacing: 0.04em;
-  color: var(--lg-ink-3);
+  letter-spacing: 0.03em;
+  color: var(--lg-ink-2);
   text-shadow: var(--lg-text-shadow);
+}
+
+.navio-clock.is-compact {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  line-height: 1;
+}
+
+.navio-clock.is-compact .navio-clock-time {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.navio-clock.is-compact .navio-clock-meta {
+  margin-top: 0;
+  font-size: 12px;
+  color: var(--lg-ink-2);
+  white-space: nowrap;
 }
 
 .navio-clock-dot {
   opacity: 0.65;
+}
+
+@media (max-width: 520px) {
+  .navio-clock.is-compact .navio-clock-meta {
+    display: none;
+  }
 }
 </style>

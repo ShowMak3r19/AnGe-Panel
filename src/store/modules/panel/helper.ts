@@ -14,8 +14,8 @@ export interface GlassPresetOption {
 export const GLASS_PRESETS: Record<Panel.GlassPreset, GlassPresetOption> = {
   crystal: {
     key: 'crystal',
-    opacity: 14,
-    blur: 12,
+    opacity: 8,
+    blur: 0,
   },
   frosted: {
     key: 'frosted',
