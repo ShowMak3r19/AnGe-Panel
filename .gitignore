@@ -9,7 +9,7 @@ lerna-debug.log*
 
 node_modules
 .DS_Store
-dist
+# dist/ is committed as the release frontend bundle consumed by Dockerfile
 dist-ssr
 coverage
 *.local
