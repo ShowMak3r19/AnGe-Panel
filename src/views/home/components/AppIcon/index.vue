@@ -16,7 +16,7 @@ interface Prop {
 }
 
 const props = withDefaults(defineProps<Prop>(), {
-  size: 68,
+  size: 56,
   isMobile: false,
 })
 
@@ -145,40 +145,40 @@ const titleColorStyle = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 8px 6px 6px;
-  border-radius: 18px;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+  padding: 6px 4px 4px;
+  border-radius: 16px;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .app-icon-small:hover {
-  transform: translateY(-3px);
-  background: rgba(255, 255, 255, 0.09);
+  transform: translateY(-2px);
 }
 
 .app-icon-small-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 20px;
+  border-radius: 16px;
   overflow: hidden;
   border: 1px solid var(--lg-border-subtle);
   background: var(--lg-surface-card);
-  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.42);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease, box-shadow 0.22s ease;
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.4);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
 .app-icon-small:hover .app-icon-small-icon {
-  transform: scale(1.06);
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.38));
+  transform: scale(1.07);
+  border-color: rgba(255, 255, 255, 0.38);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16), 0 10px 20px -6px rgba(0, 0, 0, 0.42);
 }
 
 .app-icon-small-title {
   width: 100%;
-  margin-top: 8px;
+  margin-top: 7px;
   padding: 0 2px;
   text-align: center;
-  font-size: 13px;
-  line-height: 1.35;
+  font-size: 12.5px;
+  line-height: 1.32;
   font-weight: var(--lg-font-weight-body);
   letter-spacing: 0.012em;
   color: var(--lg-ink-1);
@@ -186,34 +186,44 @@ const titleColorStyle = computed(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: text-shadow 0.2s ease, color 0.2s ease;
+}
+
+.app-icon-small:hover .app-icon-small-title {
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85), 0 0 10px rgba(255, 255, 255, 0.26);
 }
 
 @media (min-width: 1680px) {
   .app-icon-small {
-    padding: 10px 8px 8px;
+    padding: 7px 5px 5px;
   }
 
   .app-icon-small-title {
-    margin-top: 9px;
-    font-size: 13.5px;
+    margin-top: 8px;
+    font-size: 13px;
   }
 }
 
 @media (min-width: 2200px) {
+  .app-icon-small {
+    padding: 8px 6px 6px;
+  }
+
   .app-icon-small-title {
-    margin-top: 10px;
-    font-size: 14px;
+    margin-top: 8px;
+    font-size: 13.5px;
   }
 }
 
 @media (min-width: 2800px) {
   .app-icon-small {
-    padding: 12px 10px 10px;
+    padding: 9px 6px 6px;
   }
 
   .app-icon-small-title {
-    margin-top: 11px;
-    font-size: 15.5px;
+    margin-top: 9px;
+    font-size: 14px;
   }
 }
 

@@ -9,7 +9,13 @@
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.28));
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.26));
+}
+
+/* 圆形图标悬停：贴合圆边的柔和光晕与微浮起阴影 */
+.app-icon-small:hover .app-icon-small-icon:has(.icon-img-wrapper) {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.34), 0 0 18px rgba(255, 255, 255, 0.22) !important;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.36)) brightness(1.04);
 }
 
 .item-icon > .icon-img-wrapper {

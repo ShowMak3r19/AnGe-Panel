@@ -41,12 +41,12 @@ const responsiveIconSize = computed(() => {
   if (viewportWidth.value <= 640)
     return 54
   if (viewportWidth.value >= 2800)
-    return 94
+    return 64
   if (viewportWidth.value >= 2200)
-    return 84
+    return 60
   if (viewportWidth.value >= 1680)
-    return 76
-  return 68
+    return 56
+  return 52
 })
 
 function updateViewportWidth() {
@@ -1846,8 +1846,8 @@ html {
 }
 
 .workbench-icon-grid {
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)) !important;
-  gap: 20px 14px !important;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)) !important;
+  gap: 16px 12px !important;
 }
 
 .workbench-info-grid {
@@ -1871,8 +1871,8 @@ html {
   }
 
   .workbench-icon-grid {
-    grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)) !important;
-    gap: 24px 18px !important;
+    grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)) !important;
+    gap: 18px 14px !important;
   }
 
   .workbench-info-grid {
@@ -1915,8 +1915,8 @@ html {
   }
 
   .workbench-icon-grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
-    gap: 28px 22px !important;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)) !important;
+    gap: 22px 16px !important;
   }
 
   .workbench-info-grid {
@@ -1977,8 +1977,8 @@ html {
   }
 
   .workbench-icon-grid {
-    grid-template-columns: repeat(auto-fill, minmax(174px, 1fr)) !important;
-    gap: 34px 26px !important;
+    grid-template-columns: repeat(auto-fill, minmax(134px, 1fr)) !important;
+    gap: 24px 20px !important;
   }
 
   .workbench-info-grid {
