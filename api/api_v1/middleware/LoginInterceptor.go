@@ -16,8 +16,11 @@ func LoginInterceptor(c *gin.Context) {
 	// 获得token
 	cToken := c.GetHeader("token")
 
-	// 没有token信息视为未登录
+	// 没有token信息视为未登录；若为局域网直连且开启免登则直接以管理员放行
 	if cToken == "" {
+		if tryLANAutoLogin(c) {
+			return
+		}
 		apiReturn.ErrorByCode(c, 1000)
 		c.Abort() // 终止执行后续的操作，一般配合return使用
 		return
@@ -29,6 +32,9 @@ func LoginInterceptor(c *gin.Context) {
 		token, ok = global.CUserToken.Get(cToken)
 		// 可能已经安全退出或者很久没有使用已过期
 		if !ok || token == "" {
+			if tryLANAutoLogin(c) {
+				return
+			}
 			apiReturn.ErrorByCode(c, 1001)
 			c.Abort() // 终止执行后续的操作，一般配合return使用
 			return
@@ -46,6 +52,9 @@ func LoginInterceptor(c *gin.Context) {
 	mUser := models.User{}
 	// 去库中查询是否存在该用户；否则返回错误
 	if info, err := mUser.GetUserInfoByToken(token); err != nil || info.Token == "" || info.ID == 0 {
+		if tryLANAutoLogin(c) {
+			return
+		}
 		apiReturn.ErrorCode(c, 1001, global.Lang.Get("login.err_token_expire"), nil)
 		c.Abort()
 		return

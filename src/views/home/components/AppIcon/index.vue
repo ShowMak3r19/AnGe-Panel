@@ -16,7 +16,7 @@ interface Prop {
 }
 
 const props = withDefaults(defineProps<Prop>(), {
-  size: 66,
+  size: 68,
   isMobile: false,
 })
 
@@ -44,7 +44,7 @@ const titleColorStyle = computed(() => {
       class="app-icon-info lg-card"
     >
       <div class="app-icon-info-icon" :style="customCardTint ? { backgroundColor: customCardTint } : undefined">
-        <ItemIcon :item-icon="itemInfo?.icon" force-background="transparent" :size="48" />
+        <ItemIcon :item-icon="itemInfo?.icon" force-background="transparent" :size="50" />
       </div>
 
       <div class="app-icon-info-body">
@@ -88,10 +88,10 @@ const titleColorStyle = computed(() => {
 .app-icon-info {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
   width: 100%;
-  min-height: 74px;
-  padding: 11px 14px;
+  min-height: 78px;
+  padding: 12px 15px;
   border-radius: 16px;
 }
 
@@ -100,8 +100,8 @@ const titleColorStyle = computed(() => {
 }
 
 .app-icon-info-icon {
-  width: 50px;
-  height: 50px;
+  width: 52px;
+  height: 52px;
   flex-shrink: 0;
   border-radius: 14px;
   display: flex;
@@ -124,7 +124,7 @@ const titleColorStyle = computed(() => {
 }
 
 .app-icon-info-title {
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: var(--lg-font-weight-title);
   line-height: 1.3;
   letter-spacing: 0.012em;
@@ -134,9 +134,9 @@ const titleColorStyle = computed(() => {
 
 .app-icon-info-desc {
   font-size: 12px;
-  line-height: 1.38;
+  line-height: 1.4;
   font-weight: 500;
-  color: var(--lg-ink-3);
+  color: var(--lg-ink-2);
   text-shadow: var(--lg-text-shadow);
 }
 
@@ -145,21 +145,21 @@ const titleColorStyle = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 6px 4px 4px;
-  border-radius: 16px;
+  padding: 8px 6px 6px;
+  border-radius: 18px;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
 }
 
 .app-icon-small:hover {
   transform: translateY(-3px);
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.09);
 }
 
 .app-icon-small-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 18px;
+  border-radius: 20px;
   overflow: hidden;
   border: 1px solid var(--lg-border-subtle);
   background: var(--lg-surface-card);
@@ -169,16 +169,16 @@ const titleColorStyle = computed(() => {
 
 .app-icon-small:hover .app-icon-small-icon {
   transform: scale(1.06);
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.36));
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.38));
 }
 
 .app-icon-small-title {
   width: 100%;
-  margin-top: 7px;
+  margin-top: 8px;
   padding: 0 2px;
   text-align: center;
-  font-size: 12.5px;
-  line-height: 1.32;
+  font-size: 13px;
+  line-height: 1.35;
   font-weight: var(--lg-font-weight-body);
   letter-spacing: 0.012em;
   color: var(--lg-ink-1);
@@ -186,7 +186,35 @@ const titleColorStyle = computed(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: opacity 0.18s ease;
+}
+
+@media (min-width: 1680px) {
+  .app-icon-small {
+    padding: 10px 8px 8px;
+  }
+
+  .app-icon-small-title {
+    margin-top: 9px;
+    font-size: 13.5px;
+  }
+}
+
+@media (min-width: 2200px) {
+  .app-icon-small-title {
+    margin-top: 10px;
+    font-size: 14px;
+  }
+}
+
+@media (min-width: 2800px) {
+  .app-icon-small {
+    padding: 12px 10px 10px;
+  }
+
+  .app-icon-small-title {
+    margin-top: 11px;
+    font-size: 15.5px;
+  }
 }
 
 @media (max-width: 520px) {

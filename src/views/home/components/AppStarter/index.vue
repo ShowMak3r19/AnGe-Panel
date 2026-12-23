@@ -27,40 +27,54 @@ const isSmallScreen = ref(false)
 const defaultTitle = t('appLauncher.title')
 const height = ref('min(70vh, 580px)')
 
-const apps = ref<App[]>([
-  {
-    name: t('apps.baseSettings.appName'),
-    componentName: 'Style',
-    icon: 'ion-color-palette-outline',
-  },
-  {
-    name: t('apps.itemGroupManage.appName'),
-    componentName: 'ItemGroupManage',
-    icon: 'material-symbols-ad-group-outline-rounded',
-  },
-  {
-    name: t('apps.uploadsFileManager.appName'),
-    componentName: 'UploadFileManager',
-    icon: 'tabler:file-upload',
-  },
-  {
-    name: t('apps.exportImport.appName'),
-    componentName: 'ImportExport',
-    icon: 'icon-park-outline-import-and-export',
-  },
-  {
-    name: t('apps.userInfo.appName'),
-    componentName: 'UserInfo',
-    icon: 'material-symbols-person-edit-outline-rounded',
-  },
-  {
+const authStore = useAuthStore()
+
+const apps = computed<App[]>(() => {
+  const list: App[] = [
+    {
+      name: t('apps.baseSettings.appName'),
+      componentName: 'Style',
+      icon: 'ion-color-palette-outline',
+    },
+    {
+      name: t('apps.itemGroupManage.appName'),
+      componentName: 'ItemGroupManage',
+      icon: 'material-symbols-ad-group-outline-rounded',
+    },
+    {
+      name: t('apps.uploadsFileManager.appName'),
+      componentName: 'UploadFileManager',
+      icon: 'tabler:file-upload',
+    },
+    {
+      name: t('apps.exportImport.appName'),
+      componentName: 'ImportExport',
+      icon: 'icon-park-outline-import-and-export',
+    },
+    {
+      name: t('apps.userInfo.appName'),
+      componentName: 'UserInfo',
+      icon: 'material-symbols-person-edit-outline-rounded',
+    },
+  ]
+
+  if (authStore.userInfo?.role === 1) {
+    list.push({
+      name: t('adminSettingUsers.appName'),
+      componentName: 'Users',
+      icon: 'lucide-users',
+      auth: 1,
+    })
+  }
+
+  list.push({
     name: t('apps.about.appName'),
     componentName: 'About',
     icon: 'lucide-info',
-  },
-])
+  })
 
-const authStore = useAuthStore()
+  return list
+})
 
 const show = computed({
   get: () => props.visible,
@@ -93,15 +107,6 @@ function handleResize() {
 }
 
 onMounted(() => {
-  const adminApp: App = {
-    name: t('adminSettingUsers.appName'),
-    componentName: 'Users',
-    icon: 'lucide-users',
-    auth: 1,
-  }
-  if (authStore.userInfo?.role === 1)
-    apps.value.splice(apps.value.length - 1, 0, adminApp)
-
   window.addEventListener('resize', handleResize)
   handleResize()
 })

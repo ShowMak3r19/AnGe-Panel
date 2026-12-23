@@ -50,6 +50,11 @@ func PublicModeInterceptor(c *gin.Context) {
 		global.Logger.Debug("cToken不存在")
 	}
 
+	// 局域网直连全功能免登优先于公开访客模式（反代域名访问不会命中）
+	if tryLANAutoLogin(c) {
+		return
+	}
+
 	// 获取公开账号的信息
 	var userId *uint
 	if err := global.SystemSetting.GetValueByInterface(systemSetting.PANEL_PUBLIC_USER_ID, &userId); err == nil && userId != nil {

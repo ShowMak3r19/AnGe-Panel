@@ -29,13 +29,28 @@ const panelState = usePanelState()
 const authStore = useAuthStore()
 
 const scrollContainerRef = ref<HTMLElement | undefined>(undefined)
-const isMobile = ref(false)
-const isDesktopWide = ref(true)
+const stageScrollRef = ref<HTMLElement | undefined>(undefined)
+const viewportWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1440)
 const brokenFavicons = ref<Record<number, boolean>>({})
 
-function updateViewportFlags() {
-  isMobile.value = window.innerWidth <= 640
-  isDesktopWide.value = window.innerWidth >= 900
+const isMobile = computed(() => viewportWidth.value <= 640)
+const isDesktopWorkbench = computed(() => viewportWidth.value >= 1024)
+const isDesktopWide = computed(() => viewportWidth.value >= 900)
+
+const responsiveIconSize = computed(() => {
+  if (viewportWidth.value <= 640)
+    return 54
+  if (viewportWidth.value >= 2800)
+    return 94
+  if (viewportWidth.value >= 2200)
+    return 84
+  if (viewportWidth.value >= 1680)
+    return 76
+  return 68
+})
+
+function updateViewportWidth() {
+  viewportWidth.value = window.innerWidth
 }
 
 const editItemInfoShow = ref<boolean>(false)
@@ -83,22 +98,20 @@ const visibleGroups = computed<ItemGroup[]>(() => {
   return target ? [target] : [items.value[0]]
 })
 
-const contentContainerStyle = computed(() => {
-  const maxWidth = panelState.panelConfig.maxWidth ?? 1200
-  const maxWidthUnit = panelState.panelConfig.maxWidthUnit || 'px'
-  const paddingTop = Number(panelState.panelConfig.paddingTop ?? 0)
-  const paddingBottom = Number(panelState.panelConfig.paddingBottom ?? 0)
-  return {
-    maxWidth: `${maxWidth}${maxWidthUnit}`,
-    paddingTop: `${Math.max(14, paddingTop)}px`,
-    paddingBottom: `${Math.max(40, paddingBottom + 24)}px`,
-  }
+const activeSingleGroup = computed<ItemGroup | null>(() => {
+  if (isSearching.value)
+    return null
+  return visibleGroups.value[0] ?? null
 })
 
 const totalMatchedCount = computed<number | null>(() => {
   if (!isSearching.value)
     return null
   return filterItems.value.reduce((acc, g) => acc + (g.items?.length ?? 0), 0)
+})
+
+const totalItemsInCurrentMode = computed(() => {
+  return items.value.reduce((acc, g) => acc + (g.items?.length ?? 0), 0)
 })
 
 const currentGlassPresetLabel = computed(() => {
@@ -108,6 +121,15 @@ const currentGlassPresetLabel = computed(() => {
   if (preset === 'frosted')
     return t('apps.baseSettings.glassPresetFrosted')
   return t('apps.baseSettings.glassPresetObsidian')
+})
+
+const currentGlassShortLabel = computed(() => {
+  const preset = panelState.panelConfig.glassPreset || 'crystal'
+  if (preset === 'crystal')
+    return '极透'
+  if (preset === 'frosted')
+    return '磨砂'
+  return '暗玻'
 })
 
 const isWebpageDoubleCol = computed(() => {
@@ -170,6 +192,8 @@ function handleSelectGroup(groupId?: number) {
   if (!groupId)
     return
   selectedGroupId.value = groupId
+  if (stageScrollRef.value)
+    stageScrollRef.value.scrollTo({ top: 0, behavior: 'smooth' })
   if (scrollContainerRef.value)
     scrollContainerRef.value.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -223,7 +247,6 @@ function getList() {
       if (!stillExists)
         selectedGroupId.value = list[0]?.id ?? null
 
-      // 优先加载当前选中分组，其余分组并行预热（切换零延迟且支持全局搜索）
       const activeIdx = list.findIndex(g => g.id === selectedGroupId.value)
       if (activeIdx >= 0 && list[activeIdx].id)
         updateItemIconGroupByNet(activeIdx, list[activeIdx].id as number)
@@ -482,9 +505,9 @@ function handleChangeNetwork(mode: PanelStateNetworkModeEnum) {
     ms.success(t('panelHome.changeToWanModelSuccess'))
 }
 
-function handleSaveSort(itemGroup: ItemGroup) {
+function handleSaveSort(itemGroup: ItemGroup | null) {
   const saveItems: Common.SortItemRequest[] = []
-  if (!itemGroup.items)
+  if (!itemGroup?.items)
     return
 
   for (let i = 0; i < itemGroup.items.length; i++) {
@@ -582,7 +605,9 @@ function handleSetHoverStatus(itemGroup: ItemGroup, hoverStatus: boolean) {
   itemGroup.hoverStatus = hoverStatus
 }
 
-function handleSetSortStatus(itemGroup: ItemGroup, sortStatus: boolean) {
+function handleSetSortStatus(itemGroup: ItemGroup | null, sortStatus: boolean) {
+  if (!itemGroup)
+    return
   itemGroup.sortStatus = sortStatus
   if (!sortStatus && itemGroup.id) {
     const idx = items.value.findIndex(g => g.id === itemGroup.id)
@@ -612,8 +637,8 @@ function handleSwitchGroupType(groupType: 'website' | 'webpage') {
 }
 
 onMounted(() => {
-  updateViewportFlags()
-  window.addEventListener('resize', updateViewportFlags)
+  updateViewportWidth()
+  window.addEventListener('resize', updateViewportWidth)
 
   updateLocalUserInfo()
   getList()
@@ -624,7 +649,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  window.removeEventListener('resize', updateViewportFlags)
+  window.removeEventListener('resize', updateViewportWidth)
 })
 </script>
 
@@ -637,7 +662,7 @@ onUnmounted(() => {
         filter: `blur(${panelState.panelConfig.backgroundBlur || 0}px)`,
         background: `url(${panelState.panelConfig.backgroundImageSrc}) no-repeat`,
         backgroundSize: 'cover',
-        backgroundPosition: 'center 25%',
+        backgroundPosition: 'center 22%',
       }"
     />
 
@@ -648,175 +673,210 @@ onUnmounted(() => {
     />
     <div class="atmosphere-vignette" />
 
-    <!-- 主滚动视图 -->
-    <div
-      ref="scrollContainerRef"
-      class="navio-scroll-container"
-      :class="panelState.panelConfig.rightScrollBarShow === false ? 'hide-native-scrollbar' : 'show-native-scrollbar'"
-    >
-      <div class="navio-canvas mx-auto" :style="contentContainerStyle">
-        <!-- 顶部单行悬浮液态玻璃顶栏：左（Navio + 实时时间）、中（网站/网页切换）、右（工具岛） -->
-        <header class="navio-topbar">
-          <!-- 左侧：标题与实时时间胶囊 -->
-          <div class="navio-topbar-side navio-topbar-left">
-            <div class="navio-brand-clock-pill lg-bar">
-              <span class="navio-brand-dot" />
-              <span class="navio-brand-text">{{ panelState.panelConfig.logoText || 'Navio' }}</span>
-              <template v-if="panelState.panelConfig.topHeaderShow !== false">
-                <span class="navio-brand-divider" />
-                <Clock :hide-second="!panelState.panelConfig.clockShowSecond" compact />
-              </template>
-            </div>
+    <!-- ================================================================ -->
+    <!-- PC 宽屏 / 大屏：全视口液态玻璃侧边工作台（>= 1024px） -->
+    <!-- ================================================================ -->
+    <div v-if="isDesktopWorkbench" class="navio-workbench">
+      <!-- 左侧常驻液态玻璃侧边栏 -->
+      <aside class="navio-sidebar lg-tray" aria-label="主导航侧栏">
+        <!-- 品牌 + 时钟日期 -->
+        <div class="sidebar-header">
+          <div class="sidebar-brand-row">
+            <span class="navio-brand-dot" />
+            <span class="sidebar-brand-title">{{ panelState.panelConfig.logoText || 'Navio' }}</span>
+            <span class="sidebar-total-chip">{{ totalItemsInCurrentMode }}</span>
           </div>
-
-          <!-- 中央：模式切换胶囊 -->
-          <nav class="navio-mode-capsule lg-bar" aria-label="视图切换">
-            <button
-              type="button"
-              class="navio-mode-btn"
-              :class="{ 'is-active': currentGroupType === 'website' }"
-              @click="handleSwitchGroupType('website')"
-            >
-              <SvgIconOnline class="text-[15px]" icon="solar:widget-2-bold-duotone" />
-              <span>网站导航</span>
-            </button>
-            <button
-              type="button"
-              class="navio-mode-btn"
-              :class="{ 'is-active': currentGroupType === 'webpage' }"
-              @click="handleSwitchGroupType('webpage')"
-            >
-              <SvgIconOnline class="text-[15px]" icon="solar:bookmark-square-bold-duotone" />
-              <span>网页收藏</span>
-            </button>
-          </nav>
-
-          <!-- 右侧：整合工具岛 -->
-          <div class="navio-topbar-side navio-topbar-right">
-            <div class="navio-tools-capsule lg-bar">
-              <!-- 网页模式单/双列切换（桌面端） -->
-              <button
-                v-if="currentGroupType === 'webpage' && isDesktopWide"
-                type="button"
-                class="navio-tool-btn"
-                :class="{ 'is-highlight': panelState.panelConfig.webpageLayout === 'double' }"
-                :title="panelState.panelConfig.webpageLayout === 'double' ? '切换为单列列表' : '切换为双列列表'"
-                @click="handleToggleWebpageLayout"
-              >
-                <SvgIconOnline
-                  class="text-[17px]"
-                  :icon="panelState.panelConfig.webpageLayout === 'double' ? 'solar:list-bold' : 'solar:widget-5-linear'"
-                />
-              </button>
-
-              <!-- 内/外网切换 -->
-              <button
-                v-if="panelState.panelConfig.netModeChangeButtonShow !== false"
-                type="button"
-                class="navio-tool-btn"
-                :class="{ 'is-lan': panelState.networkMode === PanelStateNetworkModeEnum.lan }"
-                :title="panelState.networkMode === PanelStateNetworkModeEnum.lan ? t('panelHome.changeToWanModel') : t('panelHome.changeToLanModel')"
-                @click="handleChangeNetwork(panelState.networkMode === PanelStateNetworkModeEnum.lan ? PanelStateNetworkModeEnum.wan : PanelStateNetworkModeEnum.lan)"
-              >
-                <SvgIcon
-                  class="text-[17px]"
-                  :icon="panelState.networkMode === PanelStateNetworkModeEnum.lan ? 'material-symbols:lan-outline-rounded' : 'mdi:wan'"
-                />
-              </button>
-
-              <!-- 快捷玻璃材质预设切换 -->
-              <button
-                type="button"
-                class="navio-tool-btn"
-                :title="`${t('apps.baseSettings.glassPreset')}：${currentGlassPresetLabel}`"
-                @click="handleCycleGlassPreset"
-              >
-                <SvgIconOnline class="text-[17px]" icon="solar:layers-minimalistic-linear" />
-              </button>
-
-              <!-- 系统设置 / 登录入口 -->
-              <button
-                v-if="authStore.visitMode === VisitMode.VISIT_MODE_LOGIN"
-                type="button"
-                class="navio-tool-btn"
-                :title="t('appLauncher.title')"
-                @click="settingModalShow = !settingModalShow"
-              >
-                <SvgIcon class="text-[17px]" icon="majesticons-applications" />
-              </button>
-
-              <button
-                v-else
-                type="button"
-                class="navio-tool-btn"
-                :title="$t('panelHome.goToLogin')"
-                @click="router.push('/login')"
-              >
-                <SvgIcon class="text-[18px]" icon="material-symbols:account-circle" />
-              </button>
-            </div>
+          <div v-if="panelState.panelConfig.topHeaderShow !== false" class="sidebar-clock-row">
+            <Clock :hide-second="!panelState.panelConfig.clockShowSecond" sidebar />
           </div>
-        </header>
+        </div>
 
-        <!-- 可选搜索栏 -->
-        <section v-if="panelState.panelConfig.searchBoxShow" class="navio-search-band">
-          <div class="navio-hero-search">
-            <SearchBox :match-count="totalMatchedCount" @itemSearch="itemFrontEndSearch" />
-          </div>
-        </section>
+        <!-- 模式切换：网站导航 / 网页收藏 -->
+        <div class="sidebar-mode-switch">
+          <button
+            type="button"
+            class="sidebar-mode-btn"
+            :class="{ 'is-active': currentGroupType === 'website' }"
+            @click="handleSwitchGroupType('website')"
+          >
+            <SvgIconOnline class="text-[15px]" icon="solar:widget-2-bold-duotone" />
+            <span>网站导航</span>
+          </button>
+          <button
+            type="button"
+            class="sidebar-mode-btn"
+            :class="{ 'is-active': currentGroupType === 'webpage' }"
+            @click="handleSwitchGroupType('webpage')"
+          >
+            <SvgIconOnline class="text-[15px]" icon="solar:bookmark-square-bold-duotone" />
+            <span>网页收藏</span>
+          </button>
+        </div>
 
-        <!-- 顶部横向液态玻璃分组标签栏（点击只展示当前选中分组） -->
-        <nav
-          v-if="panelState.panelConfig.leftCatalogShow !== false && items.length > 0 && !isSearching"
-          class="navio-group-tabs"
-          aria-label="分组切换"
-        >
+        <!-- 纵向分组导航列表 -->
+        <div class="sidebar-section-label">
+          <span>分组目录</span>
+          <span>{{ items.length }}</span>
+        </div>
+
+        <nav class="sidebar-group-list show-native-scrollbar" aria-label="分组切换">
           <button
             v-for="group in items"
-            :key="`tab-${group.id}`"
+            :key="`side-tab-${group.id}`"
             type="button"
-            class="navio-group-tab lg-bar"
-            :class="{ 'is-active': selectedGroupId === group.id }"
+            class="sidebar-group-item"
+            :class="{ 'is-active': !isSearching && selectedGroupId === group.id }"
             @click="handleSelectGroup(group.id)"
           >
-            <span class="navio-group-tab-title">{{ group.title }}</span>
-            <span v-if="group.items" class="navio-group-tab-count">{{ group.items.length }}</span>
+            <span class="sidebar-group-name">{{ group.title }}</span>
+            <span v-if="group.items" class="sidebar-group-badge">{{ group.items.length }}</span>
           </button>
         </nav>
 
-        <!-- 当前分组内容区（搜索时跨全部分组展示命中结果） -->
+        <!-- 侧栏底部快捷工具条 -->
+        <div class="sidebar-footer">
+          <button
+            v-if="panelState.panelConfig.netModeChangeButtonShow !== false"
+            type="button"
+            class="sidebar-util-btn"
+            :class="{ 'is-lan': panelState.networkMode === PanelStateNetworkModeEnum.lan }"
+            :title="panelState.networkMode === PanelStateNetworkModeEnum.lan ? t('panelHome.changeToWanModel') : t('panelHome.changeToLanModel')"
+            @click="handleChangeNetwork(panelState.networkMode === PanelStateNetworkModeEnum.lan ? PanelStateNetworkModeEnum.wan : PanelStateNetworkModeEnum.lan)"
+          >
+            <SvgIcon
+              class="text-[16px]"
+              :icon="panelState.networkMode === PanelStateNetworkModeEnum.lan ? 'material-symbols:lan-outline-rounded' : 'mdi:wan'"
+            />
+            <span>{{ panelState.networkMode === PanelStateNetworkModeEnum.lan ? '内网' : '公网' }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="sidebar-util-btn"
+            :title="`${t('apps.baseSettings.glassPreset')}：${currentGlassPresetLabel}`"
+            @click="handleCycleGlassPreset"
+          >
+            <SvgIconOnline class="text-[16px]" icon="solar:layers-minimalistic-linear" />
+            <span>{{ currentGlassShortLabel }}</span>
+          </button>
+
+          <button
+            v-if="authStore.visitMode === VisitMode.VISIT_MODE_LOGIN"
+            type="button"
+            class="sidebar-util-btn"
+            :title="t('appLauncher.title')"
+            @click="settingModalShow = !settingModalShow"
+          >
+            <SvgIcon class="text-[16px]" icon="majesticons-applications" />
+            <span>设置</span>
+          </button>
+
+          <button
+            v-else
+            type="button"
+            class="sidebar-util-btn"
+            :title="$t('panelHome.goToLogin')"
+            @click="router.push('/login')"
+          >
+            <SvgIcon class="text-[17px]" icon="material-symbols:account-circle" />
+            <span>登录</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- 右侧宽幅主舞台 -->
+      <section class="navio-stage">
+        <!-- 主舞台顶部控制条 -->
+        <header class="navio-stage-header lg-bar">
+          <div class="stage-title-area">
+            <h1 class="stage-heading">
+              {{ isSearching ? `搜索 “${currentSearchKeyword}”` : (activeSingleGroup?.title || (currentGroupType === 'website' ? '网站导航' : '网页收藏')) }}
+            </h1>
+            <span class="navio-group-count">
+              {{ isSearching ? (totalMatchedCount ?? 0) : (activeSingleGroup?.items?.length ?? 0) }}
+            </span>
+          </div>
+
+          <div v-if="panelState.panelConfig.searchBoxShow" class="stage-search-slot">
+            <SearchBox :match-count="totalMatchedCount" @itemSearch="itemFrontEndSearch" />
+          </div>
+
+          <div class="stage-actions-area">
+            <button
+              v-if="currentGroupType === 'webpage'"
+              type="button"
+              class="stage-pill-btn"
+              :class="{ 'is-active': panelState.panelConfig.webpageLayout === 'double' }"
+              :title="panelState.panelConfig.webpageLayout === 'double' ? '切换为单列列表' : '切换为双列列表'"
+              @click="handleToggleWebpageLayout"
+            >
+              <SvgIconOnline
+                class="text-[15px]"
+                :icon="panelState.panelConfig.webpageLayout === 'double' ? 'solar:list-bold' : 'solar:widget-5-linear'"
+              />
+              <span>{{ panelState.panelConfig.webpageLayout === 'double' ? '双列' : '单列' }}</span>
+            </button>
+
+            <template v-if="activeSingleGroup && activeSingleGroup.sortStatus">
+              <button type="button" class="navio-mini-btn is-primary" @click="handleSaveSort(activeSingleGroup)">
+                <SvgIcon class="text-sm" icon="material-symbols:save" />
+                <span>{{ $t('common.saveSort') }}</span>
+              </button>
+              <button type="button" class="navio-mini-btn" @click="handleSetSortStatus(activeSingleGroup, false)">
+                <span>{{ $t('common.cancel') }}</span>
+              </button>
+            </template>
+
+            <template v-else-if="activeSingleGroup && authStore.visitMode === VisitMode.VISIT_MODE_LOGIN">
+              <button
+                type="button"
+                class="stage-pill-btn"
+                :title="t('common.add')"
+                @click="handleAddItem(activeSingleGroup?.id)"
+              >
+                <SvgIcon class="text-[15px]" icon="typcn:plus" />
+                <span>{{ $t('common.add') }}</span>
+              </button>
+              <button
+                type="button"
+                class="stage-pill-btn"
+                :title="t('common.sort')"
+                @click="handleSetSortStatus(activeSingleGroup, true)"
+              >
+                <SvgIcon class="text-[14px]" icon="ri:drag-drop-line" />
+                <span>{{ $t('common.sort') }}</span>
+              </button>
+            </template>
+          </div>
+        </header>
+
+        <!-- 主舞台内容区 -->
         <main
-          class="navio-groups-wrap"
-          :style="{
-            marginLeft: `${panelState.panelConfig.marginX ?? 0}px`,
-            marginRight: `${panelState.panelConfig.marginX ?? 0}px`,
-          }"
+          ref="stageScrollRef"
+          class="navio-stage-body"
+          :class="[
+            showGroupTray ? 'lg-tray is-tray' : 'is-borderless',
+            panelState.panelConfig.rightScrollBarShow === false ? 'hide-native-scrollbar' : 'show-native-scrollbar',
+            activeSingleGroup?.sortStatus ? 'is-sorting' : '',
+          ]"
         >
           <!-- 搜索无结果态 -->
-          <div v-if="isSearching && visibleGroups.length === 0" class="navio-empty-state lg-tray">
-            <SvgIconOnline class="text-3xl opacity-80" icon="solar:magnifer-zoom-out-linear" />
-            <div class="text-sm font-semibold mt-2">
+          <div v-if="isSearching && visibleGroups.length === 0" class="navio-empty-state">
+            <SvgIconOnline class="text-4xl opacity-80" icon="solar:magnifer-zoom-out-linear" />
+            <div class="text-sm font-semibold mt-3">
               没有找到与 “{{ currentSearchKeyword }}” 匹配的条目
             </div>
           </div>
 
-          <!-- 展示当前选中分组（或搜索命中的分组列表） -->
-          <section
+          <!-- 分组内容渲染（常规仅 1 组；搜索时分节展示命中组） -->
+          <div
             v-for="(itemGroup, idx) in visibleGroups"
             :key="itemGroup.id ?? idx"
-            class="navio-group-section item-list"
-            :class="[
-              showGroupTray ? 'lg-tray navio-group-tray' : 'navio-group-borderless',
-              itemGroup.sortStatus ? 'is-sorting' : '',
-            ]"
-            :style="{
-              marginTop: idx === 0 ? '14px' : `${panelState.panelConfig.groupToGroupGapPx ?? 24}px`,
-            }"
-            @mouseenter="handleSetHoverStatus(itemGroup, true)"
-            @mouseleave="handleSetHoverStatus(itemGroup, false)"
+            class="stage-group-block"
+            :class="{ 'mt-7': idx > 0 }"
           >
-            <!-- 分组头部 -->
-            <div class="navio-group-header">
+            <!-- 搜索模式下显示小节标题 -->
+            <div v-if="isSearching" class="navio-group-header">
               <div class="navio-group-title-wrap">
                 <h2 class="navio-group-title">
                   {{ itemGroup.title }}
@@ -825,44 +885,9 @@ onUnmounted(() => {
                   {{ itemGroup.items.length }}
                 </span>
               </div>
-
-              <!-- 排序模式操作条 -->
-              <div v-if="itemGroup.sortStatus" class="navio-sort-actions">
-                <button type="button" class="navio-mini-btn is-primary" @click="handleSaveSort(itemGroup)">
-                  <SvgIcon class="text-sm" icon="material-symbols:save" />
-                  <span>{{ $t('common.saveSort') }}</span>
-                </button>
-                <button type="button" class="navio-mini-btn" @click="handleSetSortStatus(itemGroup, false)">
-                  <span>{{ $t('common.cancel') }}</span>
-                </button>
-              </div>
-
-              <!-- 常规管理按钮 -->
-              <div
-                v-else-if="authStore.visitMode === VisitMode.VISIT_MODE_LOGIN"
-                class="navio-group-actions"
-                :class="{ 'is-visible': itemGroup.hoverStatus || isMobile }"
-              >
-                <button
-                  type="button"
-                  class="navio-icon-action"
-                  :title="t('common.add')"
-                  @click="handleAddItem(itemGroup.id)"
-                >
-                  <SvgIcon class="text-[16px]" icon="typcn:plus" />
-                </button>
-                <button
-                  type="button"
-                  class="navio-icon-action"
-                  :title="t('common.sort')"
-                  @click="handleSetSortStatus(itemGroup, true)"
-                >
-                  <SvgIcon class="text-[15px]" icon="ri:drag-drop-line" />
-                </button>
-              </div>
             </div>
 
-            <!-- 网页收藏分组：精致玻璃列表（支持单/双列） -->
+            <!-- 网页收藏分组 -->
             <div v-if="currentGroupType === 'webpage'">
               <div v-if="itemGroup.items">
                 <VueDraggable
@@ -870,10 +895,10 @@ onUnmounted(() => {
                   item-key="id"
                   :animation="260"
                   :class="[
-                    'webpage-list-container show-native-scrollbar',
+                    'webpage-list-container',
                     isWebpageDoubleCol ? 'is-double-col' : '',
                   ]"
-                  :style="{ gap: `${panelState.panelConfig.webpageListGapPx ?? 8}px` }"
+                  :style="{ gap: `${panelState.panelConfig.webpageListGapPx ?? 10}px` }"
                   filter=".not-drag"
                   :disabled="!itemGroup.sortStatus"
                 >
@@ -889,7 +914,6 @@ onUnmounted(() => {
                     @click="handleItemClick(itemGroup, item)"
                     @contextmenu="(e) => handleContextMenu(e, itemGroup, item)"
                   >
-                    <!-- 左侧 Favicon / 状态点 -->
                     <div class="webpage-row-leading">
                       <img
                         v-if="getWebpageFavicon(item) && !brokenFavicons[item.id || 0]"
@@ -902,7 +926,6 @@ onUnmounted(() => {
                       <span v-else class="webpage-fallback-dot" :class="{ 'is-pinned': item.pinned }" />
                     </div>
 
-                    <!-- 中部标题与域名徽标 -->
                     <div class="webpage-row-main">
                       <NEllipsis
                         class="webpage-title"
@@ -927,11 +950,9 @@ onUnmounted(() => {
                       </div>
                     </div>
 
-                    <!-- 右侧快捷操作按钮 -->
                     <div
                       v-if="!itemGroup.sortStatus && authStore.visitMode === VisitMode.VISIT_MODE_LOGIN"
                       class="webpage-row-actions"
-                      :class="{ 'is-mobile-visible': isMobile }"
                     >
                       <button
                         type="button"
@@ -973,9 +994,354 @@ onUnmounted(() => {
               </div>
             </div>
 
-            <!-- 网站导航分组：双模式（详情玻璃卡 / 圆形图标矩阵） -->
+            <!-- 网站导航分组：宽屏自适应网格 -->
             <div v-else>
-              <!-- 详情卡片模式 -->
+              <div v-if="panelState.panelConfig.iconStyle === PanelPanelConfigStyleEnum.info">
+                <div v-if="itemGroup.items">
+                  <VueDraggable
+                    v-model="itemGroup.items"
+                    item-key="id"
+                    :animation="260"
+                    class="icon-info-box workbench-info-grid"
+                    filter=".not-drag"
+                    :disabled="!itemGroup.sortStatus"
+                  >
+                    <div
+                      v-for="(item, index) in itemGroup.items"
+                      :key="item.id ?? index"
+                      :title="item.description"
+                      @contextmenu="(e) => handleContextMenu(e, itemGroup, item)"
+                    >
+                      <AppIcon
+                        :class="itemGroup.sortStatus ? 'cursor-move' : 'cursor-pointer'"
+                        :item-info="item"
+                        :size="responsiveIconSize"
+                        :icon-text-color="panelState.panelConfig.iconTextColor"
+                        :icon-text-info-hide-description="panelState.panelConfig.iconTextInfoHideDescription || false"
+                        :icon-text-icon-hide-title="panelState.panelConfig.iconTextIconHideTitle || false"
+                        :style="0"
+                        @click="handleItemClick(itemGroup, item)"
+                      />
+                    </div>
+
+                    <div v-if="itemGroup.items.length === 0" class="not-drag">
+                      <AppIcon
+                        class="cursor-pointer"
+                        :item-info="{ icon: { itemType: 3, text: 'subway:add' }, title: t('common.add'), url: '', openMethod: 0 }"
+                        :size="responsiveIconSize"
+                        :icon-text-color="panelState.panelConfig.iconTextColor"
+                        :icon-text-info-hide-description="panelState.panelConfig.iconTextInfoHideDescription || false"
+                        :icon-text-icon-hide-title="panelState.panelConfig.iconTextIconHideTitle || false"
+                        :style="0"
+                        @click="handleAddItem(itemGroup.id)"
+                      />
+                    </div>
+                  </VueDraggable>
+                </div>
+              </div>
+
+              <div v-if="panelState.panelConfig.iconStyle === PanelPanelConfigStyleEnum.icon">
+                <div v-if="itemGroup.items">
+                  <VueDraggable
+                    v-model="itemGroup.items"
+                    item-key="id"
+                    :animation="260"
+                    class="icon-small-box workbench-icon-grid"
+                    filter=".not-drag"
+                    :disabled="!itemGroup.sortStatus"
+                  >
+                    <div
+                      v-for="(item, index) in itemGroup.items"
+                      :key="item.id ?? index"
+                      :title="item.description"
+                      @contextmenu="(e) => handleContextMenu(e, itemGroup, item)"
+                    >
+                      <AppIcon
+                        :class="itemGroup.sortStatus ? 'cursor-move' : 'cursor-pointer'"
+                        :item-info="item"
+                        :size="responsiveIconSize"
+                        :icon-text-color="panelState.panelConfig.iconTextColor"
+                        :icon-text-info-hide-description="panelState.panelConfig.iconTextInfoHideDescription || false"
+                        :icon-text-icon-hide-title="panelState.panelConfig.iconTextIconHideTitle || false"
+                        :style="1"
+                        @click="handleItemClick(itemGroup, item)"
+                      />
+                    </div>
+
+                    <div v-if="itemGroup.items.length === 0" class="not-drag">
+                      <AppIcon
+                        class="cursor-pointer"
+                        :item-info="{ icon: { itemType: 3, text: 'subway:add' }, title: $t('common.add'), url: '', openMethod: 0 }"
+                        :size="responsiveIconSize"
+                        :icon-text-color="panelState.panelConfig.iconTextColor"
+                        :icon-text-info-hide-description="panelState.panelConfig.iconTextInfoHideDescription || false"
+                        :icon-text-icon-hide-title="panelState.panelConfig.iconTextIconHideTitle || false"
+                        :style="1"
+                        @click="handleAddItem(itemGroup.id)"
+                      />
+                    </div>
+                  </VueDraggable>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="panelState.panelConfig.footerHtml" class="mt-8 footer text-center text-white/80 text-xs" v-html="panelState.panelConfig.footerHtml" />
+        </main>
+      </section>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- 移动端 / 平板窄屏：顶部单行胶囊 + 横向分组标签（< 1024px） -->
+    <!-- ================================================================ -->
+    <div
+      v-else
+      ref="scrollContainerRef"
+      class="navio-scroll-container"
+      :class="panelState.panelConfig.rightScrollBarShow === false ? 'hide-native-scrollbar' : 'show-native-scrollbar'"
+    >
+      <div class="navio-mobile-canvas mx-auto">
+        <header class="navio-topbar">
+          <div class="navio-topbar-side navio-topbar-left">
+            <div class="navio-brand-clock-pill lg-bar">
+              <span class="navio-brand-dot" />
+              <span class="navio-brand-text">{{ panelState.panelConfig.logoText || 'Navio' }}</span>
+              <template v-if="panelState.panelConfig.topHeaderShow !== false">
+                <span class="navio-brand-divider" />
+                <Clock :hide-second="!panelState.panelConfig.clockShowSecond" compact />
+              </template>
+            </div>
+          </div>
+
+          <nav class="navio-mode-capsule lg-bar" aria-label="视图切换">
+            <button
+              type="button"
+              class="navio-mode-btn"
+              :class="{ 'is-active': currentGroupType === 'website' }"
+              @click="handleSwitchGroupType('website')"
+            >
+              <SvgIconOnline class="text-[15px]" icon="solar:widget-2-bold-duotone" />
+              <span>网站导航</span>
+            </button>
+            <button
+              type="button"
+              class="navio-mode-btn"
+              :class="{ 'is-active': currentGroupType === 'webpage' }"
+              @click="handleSwitchGroupType('webpage')"
+            >
+              <SvgIconOnline class="text-[15px]" icon="solar:bookmark-square-bold-duotone" />
+              <span>网页收藏</span>
+            </button>
+          </nav>
+
+          <div class="navio-topbar-side navio-topbar-right">
+            <div class="navio-tools-capsule lg-bar">
+              <button
+                v-if="panelState.panelConfig.netModeChangeButtonShow !== false"
+                type="button"
+                class="navio-tool-btn"
+                :class="{ 'is-lan': panelState.networkMode === PanelStateNetworkModeEnum.lan }"
+                :title="panelState.networkMode === PanelStateNetworkModeEnum.lan ? t('panelHome.changeToWanModel') : t('panelHome.changeToLanModel')"
+                @click="handleChangeNetwork(panelState.networkMode === PanelStateNetworkModeEnum.lan ? PanelStateNetworkModeEnum.wan : PanelStateNetworkModeEnum.lan)"
+              >
+                <SvgIcon
+                  class="text-[17px]"
+                  :icon="panelState.networkMode === PanelStateNetworkModeEnum.lan ? 'material-symbols:lan-outline-rounded' : 'mdi:wan'"
+                />
+              </button>
+
+              <button
+                type="button"
+                class="navio-tool-btn"
+                :title="`${t('apps.baseSettings.glassPreset')}：${currentGlassPresetLabel}`"
+                @click="handleCycleGlassPreset"
+              >
+                <SvgIconOnline class="text-[17px]" icon="solar:layers-minimalistic-linear" />
+              </button>
+
+              <button
+                v-if="authStore.visitMode === VisitMode.VISIT_MODE_LOGIN"
+                type="button"
+                class="navio-tool-btn"
+                :title="t('appLauncher.title')"
+                @click="settingModalShow = !settingModalShow"
+              >
+                <SvgIcon class="text-[17px]" icon="majesticons-applications" />
+              </button>
+
+              <button
+                v-else
+                type="button"
+                class="navio-tool-btn"
+                :title="$t('panelHome.goToLogin')"
+                @click="router.push('/login')"
+              >
+                <SvgIcon class="text-[18px]" icon="material-symbols:account-circle" />
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <section v-if="panelState.panelConfig.searchBoxShow" class="navio-search-band">
+          <div class="navio-hero-search">
+            <SearchBox :match-count="totalMatchedCount" @itemSearch="itemFrontEndSearch" />
+          </div>
+        </section>
+
+        <nav
+          v-if="panelState.panelConfig.leftCatalogShow !== false && items.length > 0 && !isSearching"
+          class="navio-group-tabs"
+          aria-label="分组切换"
+        >
+          <button
+            v-for="group in items"
+            :key="`m-tab-${group.id}`"
+            type="button"
+            class="navio-group-tab lg-bar"
+            :class="{ 'is-active': selectedGroupId === group.id }"
+            @click="handleSelectGroup(group.id)"
+          >
+            <span class="navio-group-tab-title">{{ group.title }}</span>
+            <span v-if="group.items" class="navio-group-tab-count">{{ group.items.length }}</span>
+          </button>
+        </nav>
+
+        <main class="navio-groups-wrap">
+          <div v-if="isSearching && visibleGroups.length === 0" class="navio-empty-state lg-tray">
+            <SvgIconOnline class="text-3xl opacity-80" icon="solar:magnifer-zoom-out-linear" />
+            <div class="text-sm font-semibold mt-2">
+              没有找到与 “{{ currentSearchKeyword }}” 匹配的条目
+            </div>
+          </div>
+
+          <section
+            v-for="(itemGroup, idx) in visibleGroups"
+            :key="itemGroup.id ?? idx"
+            class="navio-group-section item-list"
+            :class="[
+              showGroupTray ? 'lg-tray navio-group-tray' : 'navio-group-borderless',
+              itemGroup.sortStatus ? 'is-sorting' : '',
+            ]"
+            :style="{ marginTop: idx === 0 ? '12px' : '20px' }"
+            @mouseenter="handleSetHoverStatus(itemGroup, true)"
+            @mouseleave="handleSetHoverStatus(itemGroup, false)"
+          >
+            <div class="navio-group-header">
+              <div class="navio-group-title-wrap">
+                <h2 class="navio-group-title">
+                  {{ itemGroup.title }}
+                </h2>
+                <span v-if="itemGroup.items" class="navio-group-count">
+                  {{ itemGroup.items.length }}
+                </span>
+              </div>
+
+              <div v-if="itemGroup.sortStatus" class="navio-sort-actions">
+                <button type="button" class="navio-mini-btn is-primary" @click="handleSaveSort(itemGroup)">
+                  <SvgIcon class="text-sm" icon="material-symbols:save" />
+                  <span>{{ $t('common.saveSort') }}</span>
+                </button>
+                <button type="button" class="navio-mini-btn" @click="handleSetSortStatus(itemGroup, false)">
+                  <span>{{ $t('common.cancel') }}</span>
+                </button>
+              </div>
+
+              <div
+                v-else-if="authStore.visitMode === VisitMode.VISIT_MODE_LOGIN"
+                class="navio-group-actions is-visible"
+              >
+                <button
+                  type="button"
+                  class="navio-icon-action"
+                  :title="t('common.add')"
+                  @click="handleAddItem(itemGroup.id)"
+                >
+                  <SvgIcon class="text-[16px]" icon="typcn:plus" />
+                </button>
+                <button
+                  type="button"
+                  class="navio-icon-action"
+                  :title="t('common.sort')"
+                  @click="handleSetSortStatus(itemGroup, true)"
+                >
+                  <SvgIcon class="text-[15px]" icon="ri:drag-drop-line" />
+                </button>
+              </div>
+            </div>
+
+            <div v-if="currentGroupType === 'webpage'">
+              <div v-if="itemGroup.items">
+                <VueDraggable
+                  v-model="itemGroup.items"
+                  item-key="id"
+                  :animation="260"
+                  class="webpage-list-container"
+                  :style="{ gap: `${panelState.panelConfig.webpageListGapPx ?? 8}px` }"
+                  filter=".not-drag"
+                  :disabled="!itemGroup.sortStatus"
+                >
+                  <div
+                    v-for="(item, index) in itemGroup.items"
+                    :key="item.id ?? index"
+                    class="webpage-row lg-card group"
+                    :class="[
+                      itemGroup.sortStatus ? 'cursor-move' : 'cursor-pointer',
+                      item.pinned ? 'is-pinned' : '',
+                    ]"
+                    :title="item.description || item.title"
+                    @click="handleItemClick(itemGroup, item)"
+                    @contextmenu="(e) => handleContextMenu(e, itemGroup, item)"
+                  >
+                    <div class="webpage-row-leading">
+                      <img
+                        v-if="getWebpageFavicon(item) && !brokenFavicons[item.id || 0]"
+                        :src="getWebpageFavicon(item)"
+                        class="webpage-favicon"
+                        alt=""
+                        loading="lazy"
+                        @error="markFaviconBroken(item.id)"
+                      >
+                      <span v-else class="webpage-fallback-dot" :class="{ 'is-pinned': item.pinned }" />
+                    </div>
+
+                    <div class="webpage-row-main">
+                      <NEllipsis class="webpage-title" :line-clamp="1">
+                        {{ item.title }}
+                      </NEllipsis>
+
+                      <div class="webpage-meta-pills">
+                        <span v-if="item.pinned" class="webpage-pin-badge">
+                          <SvgIconOnline class="text-[11px]" icon="mdi:pin" />
+                          <span>置顶</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div
+                      v-if="!itemGroup.sortStatus && authStore.visitMode === VisitMode.VISIT_MODE_LOGIN"
+                      class="webpage-row-actions is-mobile-visible"
+                    >
+                      <button
+                        type="button"
+                        class="webpage-action-btn"
+                        :class="{ 'is-active': item.pinned }"
+                        @click.stop="quickTogglePinWebpage(item)"
+                      >
+                        <SvgIconOnline class="text-[14px]" :icon="item.pinned ? 'mdi:pin-off' : 'mdi:pin'" />
+                      </button>
+                      <button type="button" class="webpage-action-btn" @click.stop="quickEditWebpage(item)">
+                        <SvgIcon class="text-[13px]" icon="basil:edit-solid" />
+                      </button>
+                      <button type="button" class="webpage-action-btn is-danger" @click.stop="quickDeleteWebpage(item)">
+                        <SvgIcon class="text-[14px]" icon="material-symbols:delete" />
+                      </button>
+                    </div>
+                  </div>
+                </VueDraggable>
+              </div>
+            </div>
+
+            <div v-else>
               <div v-if="panelState.panelConfig.iconStyle === PanelPanelConfigStyleEnum.info">
                 <div v-if="itemGroup.items">
                   <VueDraggable
@@ -995,6 +1361,7 @@ onUnmounted(() => {
                       <AppIcon
                         :class="itemGroup.sortStatus ? 'cursor-move' : 'cursor-pointer'"
                         :item-info="item"
+                        :size="responsiveIconSize"
                         :icon-text-color="panelState.panelConfig.iconTextColor"
                         :icon-text-info-hide-description="panelState.panelConfig.iconTextInfoHideDescription || false"
                         :icon-text-icon-hide-title="panelState.panelConfig.iconTextIconHideTitle || false"
@@ -1003,24 +1370,10 @@ onUnmounted(() => {
                         @click="handleItemClick(itemGroup, item)"
                       />
                     </div>
-
-                    <div v-if="itemGroup.items.length === 0" class="not-drag">
-                      <AppIcon
-                        class="cursor-pointer"
-                        :item-info="{ icon: { itemType: 3, text: 'subway:add' }, title: t('common.add'), url: '', openMethod: 0 }"
-                        :icon-text-color="panelState.panelConfig.iconTextColor"
-                        :icon-text-info-hide-description="panelState.panelConfig.iconTextInfoHideDescription || false"
-                        :icon-text-icon-hide-title="panelState.panelConfig.iconTextIconHideTitle || false"
-                        :style="0"
-                        :is-mobile="isMobile"
-                        @click="handleAddItem(itemGroup.id)"
-                      />
-                    </div>
                   </VueDraggable>
                 </div>
               </div>
 
-              <!-- 小图标网格模式（默认，适配圆形玻璃图标） -->
               <div v-if="panelState.panelConfig.iconStyle === PanelPanelConfigStyleEnum.icon">
                 <div v-if="itemGroup.items">
                   <VueDraggable
@@ -1040,25 +1393,13 @@ onUnmounted(() => {
                       <AppIcon
                         :class="itemGroup.sortStatus ? 'cursor-move' : 'cursor-pointer'"
                         :item-info="item"
+                        :size="responsiveIconSize"
                         :icon-text-color="panelState.panelConfig.iconTextColor"
                         :icon-text-info-hide-description="panelState.panelConfig.iconTextInfoHideDescription || false"
                         :icon-text-icon-hide-title="panelState.panelConfig.iconTextIconHideTitle || false"
                         :style="1"
                         :is-mobile="isMobile"
                         @click="handleItemClick(itemGroup, item)"
-                      />
-                    </div>
-
-                    <div v-if="itemGroup.items.length === 0" class="not-drag">
-                      <AppIcon
-                        class="cursor-pointer"
-                        :item-info="{ icon: { itemType: 3, text: 'subway:add' }, title: $t('common.add'), url: '', openMethod: 0 }"
-                        :icon-text-color="panelState.panelConfig.iconTextColor"
-                        :icon-text-info-hide-description="panelState.panelConfig.iconTextInfoHideDescription || false"
-                        :icon-text-icon-hide-title="panelState.panelConfig.iconTextIconHideTitle || false"
-                        :style="1"
-                        :is-mobile="isMobile"
-                        @click="handleAddItem(itemGroup.id)"
                       />
                     </div>
                   </VueDraggable>
@@ -1068,7 +1409,6 @@ onUnmounted(() => {
           </section>
         </main>
 
-        <!-- 自定义页脚 -->
         <div v-if="panelState.panelConfig.footerHtml" class="mt-8 footer text-center text-white/80 text-xs" v-html="panelState.panelConfig.footerHtml" />
       </div>
     </div>
@@ -1085,10 +1425,11 @@ onUnmounted(() => {
       @select="handleRightMenuSelect"
     />
 
-    <!-- 返回顶部液态玻璃圆钮 -->
+    <!-- 返回顶部液态玻璃圆钮（移动端） -->
     <NBackTop
+      v-if="!isDesktopWorkbench"
       :listen-to="() => scrollContainerRef"
-      :right="isMobile ? 16 : 24"
+      :right="16"
       :bottom="24"
       style="background-color: transparent; border: none; box-shadow: none;"
     >
@@ -1179,9 +1520,476 @@ html {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(12, 10, 18, 0.22) 0%, transparent 24%, transparent 78%, rgba(12, 10, 18, 0.22) 100%);
+  background: linear-gradient(180deg, rgba(12, 10, 18, 0.2) 0%, transparent 24%, transparent 78%, rgba(12, 10, 18, 0.22) 100%);
 }
 
+/* =========================================================================
+ * PC Wide / 2K / Ultrawide Liquid Glass Sidebar Workbench (>= 1024px)
+ * ========================================================================= */
+.navio-workbench {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  padding: 18px 22px;
+  gap: 18px;
+  box-sizing: border-box;
+}
+
+.navio-sidebar {
+  width: 252px;
+  height: 100%;
+  flex-shrink: 0;
+  border-radius: 24px;
+  padding: 20px 15px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+}
+
+.sidebar-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 4px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.sidebar-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.sidebar-brand-title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--lg-ink-1);
+  text-shadow: var(--lg-text-shadow-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-total-chip {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--lg-ink-2);
+  text-shadow: var(--lg-text-shadow);
+}
+
+.sidebar-clock-row {
+  display: flex;
+  align-items: center;
+}
+
+.sidebar-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.sidebar-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--lg-ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-shadow: var(--lg-text-shadow);
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.sidebar-mode-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-mode-btn.is-active {
+  color: #ffffff;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+.sidebar-section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lg-ink-2);
+  opacity: 0.85;
+  text-shadow: var(--lg-text-shadow);
+}
+
+.sidebar-group-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 2px;
+}
+
+.sidebar-group-item {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--lg-ink-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: var(--lg-font-weight-body);
+  text-shadow: var(--lg-text-shadow);
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.sidebar-group-item:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.sidebar-group-item.is-active {
+  color: #ffffff;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+.sidebar-group-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-group-badge {
+  flex-shrink: 0;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.sidebar-group-item.is-active .sidebar-group-badge {
+  background: rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+}
+
+.sidebar-footer {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.sidebar-util-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--lg-ink-1);
+  font-size: 11px;
+  font-weight: 600;
+  text-shadow: var(--lg-text-shadow);
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.sidebar-util-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.sidebar-util-btn.is-lan {
+  color: #a7f3d0;
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(167, 243, 208, 0.38);
+}
+
+/* Right Main Stage */
+.navio-stage {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.navio-stage-header {
+  min-height: 54px;
+  padding: 8px 18px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.stage-title-area {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.stage-heading {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--lg-ink-1);
+  text-shadow: var(--lg-text-shadow-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-search-slot {
+  flex: 1;
+  max-width: 480px;
+}
+
+.stage-actions-area {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.stage-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.10);
+  color: var(--lg-ink-1);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-shadow: var(--lg-text-shadow);
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.stage-pill-btn:hover,
+.stage-pill-btn.is-active {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.38);
+}
+
+.navio-stage-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-radius: 24px;
+  box-sizing: border-box;
+}
+
+.navio-stage-body.is-tray {
+  padding: 24px 26px;
+}
+
+.navio-stage-body.is-borderless {
+  padding: 12px 6px;
+}
+
+.navio-stage-body.is-sorting {
+  border-color: rgba(240, 216, 208, 0.6) !important;
+  box-shadow: 0 0 0 1px rgba(240, 216, 208, 0.28), 0 18px 42px -14px rgba(0, 0, 0, 0.48) !important;
+}
+
+.workbench-icon-grid {
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)) !important;
+  gap: 20px 14px !important;
+}
+
+.workbench-info-grid {
+  grid-template-columns: repeat(auto-fill, minmax(256px, 1fr)) !important;
+  gap: 16px !important;
+}
+
+@media (min-width: 1680px) {
+  .navio-workbench {
+    padding: 24px 30px;
+    gap: 22px;
+  }
+
+  .navio-sidebar {
+    width: 274px;
+    padding: 22px 17px 17px;
+  }
+
+  .navio-stage-body.is-tray {
+    padding: 28px 32px;
+  }
+
+  .workbench-icon-grid {
+    grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)) !important;
+    gap: 24px 18px !important;
+  }
+
+  .workbench-info-grid {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important;
+    gap: 18px !important;
+  }
+}
+
+@media (min-width: 2200px) {
+  .navio-workbench {
+    padding: 28px 40px;
+    gap: 26px;
+  }
+
+  .navio-sidebar {
+    width: 304px;
+    padding: 24px 18px 18px;
+  }
+
+  .sidebar-brand-title {
+    font-size: 22px;
+  }
+
+  .sidebar-group-item {
+    min-height: 42px;
+    font-size: 14.5px;
+  }
+
+  .navio-stage-header {
+    min-height: 58px;
+    padding: 10px 24px;
+  }
+
+  .stage-heading {
+    font-size: 20px;
+  }
+
+  .navio-stage-body.is-tray {
+    padding: 32px 38px;
+  }
+
+  .workbench-icon-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+    gap: 28px 22px !important;
+  }
+
+  .workbench-info-grid {
+    grid-template-columns: repeat(auto-fill, minmax(316px, 1fr)) !important;
+    gap: 20px !important;
+  }
+}
+
+@media (min-width: 2800px) {
+  .navio-workbench {
+    padding: 36px 56px;
+    gap: 32px;
+  }
+
+  .navio-sidebar {
+    width: 344px;
+    padding: 28px 22px 22px;
+    gap: 18px;
+  }
+
+  .sidebar-brand-title {
+    font-size: 25px;
+  }
+
+  .sidebar-mode-btn {
+    height: 40px;
+    font-size: 14.5px;
+  }
+
+  .sidebar-group-item {
+    min-height: 46px;
+    padding: 0 14px;
+    font-size: 15.5px;
+  }
+
+  .sidebar-util-btn {
+    height: 54px;
+    font-size: 12.5px;
+  }
+
+  .navio-stage-header {
+    min-height: 66px;
+    padding: 12px 28px;
+  }
+
+  .stage-heading {
+    font-size: 22px;
+  }
+
+  .stage-pill-btn {
+    height: 38px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+
+  .navio-stage-body.is-tray {
+    padding: 38px 46px;
+  }
+
+  .workbench-icon-grid {
+    grid-template-columns: repeat(auto-fill, minmax(174px, 1fr)) !important;
+    gap: 34px 26px !important;
+  }
+
+  .workbench-info-grid {
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)) !important;
+    gap: 24px !important;
+  }
+}
+
+/* =========================================================================
+ * Mobile & Narrow Tablet Layout (< 1024px)
+ * ========================================================================= */
 .navio-scroll-container {
   position: absolute;
   inset: 0;
@@ -1191,23 +1999,23 @@ html {
   overflow-x: hidden;
 }
 
-.navio-canvas {
+.navio-mobile-canvas {
   width: 100%;
-  padding-left: 24px;
-  padding-right: 24px;
+  max-width: 960px;
+  padding: 12px 14px 44px;
   box-sizing: border-box;
 }
 
-/* ===== Top Single-Row Floating Liquid Glass Header ===== */
 .navio-topbar {
   position: sticky;
-  top: 12px;
+  top: 10px;
   z-index: 30;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
 .navio-topbar-side {
@@ -1217,19 +2025,23 @@ html {
 }
 
 .navio-topbar-left {
+  grid-column: 1;
+  grid-row: 1;
   justify-content: flex-start;
 }
 
 .navio-topbar-right {
+  grid-column: 2;
+  grid-row: 1;
   justify-content: flex-end;
 }
 
 .navio-brand-clock-pill {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  height: 40px;
-  padding: 0 16px;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
   border-radius: 999px;
   max-width: 100%;
   overflow: hidden;
@@ -1245,7 +2057,7 @@ html {
 }
 
 .navio-brand-text {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 800;
   letter-spacing: 0.03em;
   color: var(--lg-ink-1);
@@ -1261,6 +2073,9 @@ html {
 }
 
 .navio-mode-capsule {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-self: center;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1273,29 +2088,22 @@ html {
   align-items: center;
   gap: 6px;
   height: 32px;
-  padding: 0 16px;
+  padding: 0 15px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--lg-ink-2);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: var(--lg-font-weight-title);
-  letter-spacing: 0.02em;
   text-shadow: var(--lg-text-shadow);
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   white-space: nowrap;
-}
-
-.navio-mode-btn:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.12);
 }
 
 .navio-mode-btn.is-active {
   color: #ffffff;
   background: var(--lg-surface-pill-active);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 4px 12px -6px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
 }
 
 .navio-tools-capsule {
@@ -1307,7 +2115,6 @@ html {
 }
 
 .navio-tool-btn {
-  position: relative;
   width: 32px;
   height: 32px;
   border: 0;
@@ -1318,15 +2125,6 @@ html {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease;
-}
-
-.navio-tool-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.navio-tool-btn.is-highlight {
-  background: rgba(255, 255, 255, 0.22);
 }
 
 .navio-tool-btn.is-lan {
@@ -1334,11 +2132,10 @@ html {
   background: rgba(16, 185, 129, 0.22);
 }
 
-/* ===== Optional Search Band ===== */
 .navio-search-band {
   display: flex;
   justify-content: center;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .navio-hero-search {
@@ -1346,38 +2143,35 @@ html {
   max-width: 560px;
 }
 
-/* ===== Top Horizontal Liquid Glass Group Tab Bar ===== */
 .navio-group-tabs {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
   align-items: center;
   gap: 8px;
-  margin: 4px 0 4px;
+  overflow-x: auto;
+  padding: 2px 0 6px;
+  scrollbar-width: none;
+}
+
+.navio-group-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .navio-group-tab {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
-  padding: 0 14px;
+  height: 32px;
+  padding: 0 12px;
   border-radius: 999px;
   color: var(--lg-ink-2);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: var(--lg-font-weight-body);
-  letter-spacing: 0.015em;
   text-shadow: var(--lg-text-shadow);
   cursor: pointer;
   white-space: nowrap;
-  transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
-}
-
-.navio-group-tab:hover {
-  color: #ffffff;
-  border-color: var(--lg-border-hover);
-  background: rgba(255, 255, 255, 0.16);
-  transform: translateY(-1px);
 }
 
 .navio-group-tab.is-active {
@@ -1385,7 +2179,6 @@ html {
   font-weight: 700;
   background: rgba(255, 255, 255, 0.24);
   border-color: rgba(255, 255, 255, 0.44);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 6px 16px -8px rgba(0, 0, 0, 0.4);
 }
 
 .navio-group-tab-count {
@@ -1395,22 +2188,11 @@ html {
   padding: 1px 6px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
-  color: var(--lg-ink-2);
 }
 
-.navio-group-tab.is-active .navio-group-tab-count {
-  background: rgba(255, 255, 255, 0.24);
-  color: #ffffff;
-}
-
-/* ===== Active Group Content Tray ===== */
-.navio-groups-wrap {
-  transition: margin 0.2s ease;
-}
-
+/* ===== Shared Group & Item Styles ===== */
 .navio-empty-state {
-  margin-top: 24px;
-  padding: 40px 20px;
+  padding: 48px 20px;
   border-radius: 22px;
   color: var(--lg-ink-2);
   display: flex;
@@ -1421,8 +2203,8 @@ html {
 }
 
 .navio-group-tray {
-  border-radius: var(--lg-radius-lg);
-  padding: 18px 20px 22px;
+  border-radius: 20px;
+  padding: 14px 14px 18px;
 }
 
 .navio-group-borderless {
@@ -1431,7 +2213,6 @@ html {
 
 .navio-group-section.is-sorting {
   border-color: rgba(240, 216, 208, 0.58) !important;
-  box-shadow: 0 0 0 1px rgba(240, 216, 208, 0.26), 0 18px 42px -14px rgba(0, 0, 0, 0.48) !important;
 }
 
 .navio-group-header {
@@ -1439,22 +2220,21 @@ html {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   padding: 0 4px;
 }
 
 .navio-group-title-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-width: 0;
 }
 
 .navio-group-title {
   margin: 0;
-  font-size: 16.5px;
+  font-size: 15.5px;
   font-weight: var(--lg-font-weight-heading);
-  letter-spacing: 0.02em;
   color: var(--lg-ink-1);
   text-shadow: var(--lg-text-shadow);
 }
@@ -1465,7 +2245,7 @@ html {
   justify-content: center;
   min-width: 24px;
   height: 21px;
-  padding: 0 7px;
+  padding: 0 8px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -1480,12 +2260,6 @@ html {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.navio-group-actions.is-visible {
-  opacity: 1;
 }
 
 .navio-icon-action {
@@ -1499,12 +2273,6 @@ html {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease;
-}
-
-.navio-icon-action:hover {
-  background: rgba(255, 255, 255, 0.22);
-  border-color: rgba(255, 255, 255, 0.36);
 }
 
 .navio-sort-actions {
@@ -1517,7 +2285,7 @@ html {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 29px;
+  height: 30px;
   padding: 0 12px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.22);
@@ -1526,35 +2294,41 @@ html {
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease;
-}
-
-.navio-mini-btn:hover {
-  background: rgba(255, 255, 255, 0.22);
 }
 
 .navio-mini-btn.is-primary {
-  background: rgba(151, 99, 93, 0.42);
-  border-color: rgba(240, 216, 208, 0.48);
+  background: rgba(151, 99, 93, 0.45);
+  border-color: rgba(240, 216, 208, 0.52);
 }
 
-.navio-mini-btn.is-primary:hover {
-  background: rgba(151, 99, 93, 0.58);
-}
-
-/* ===== Website Grids ===== */
 .icon-info-box {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
 }
 
 .icon-small-box {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 16px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 14px 10px;
+}
+
+@media (max-width: 520px) {
+  .navio-mobile-canvas {
+    padding: 10px 10px 40px;
+  }
+
+  .icon-small-box {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px 6px;
+  }
+
+  .icon-info-box {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
 }
 
 /* ===== Webpage Bookmark List ===== */
@@ -1562,7 +2336,6 @@ html {
   display: grid;
   grid-template-columns: 1fr;
   overflow-x: hidden;
-  padding-right: 4px;
 }
 
 .webpage-list-container.is-double-col {
@@ -1574,7 +2347,7 @@ html {
   align-items: center;
   gap: 11px;
   min-height: 48px;
-  padding: 9px 14px;
+  padding: 10px 14px;
   border-radius: 13px;
   color: var(--lg-ink-1);
 }
@@ -1664,7 +2437,7 @@ html {
 }
 
 .webpage-domain-chip {
-  max-width: 140px;
+  max-width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1704,12 +2477,10 @@ html {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .webpage-action-btn:hover {
   background: rgba(255, 255, 255, 0.22);
-  border-color: rgba(255, 255, 255, 0.34);
 }
 
 .webpage-action-btn.is-active {
@@ -1721,7 +2492,6 @@ html {
 .webpage-action-btn.is-danger:hover {
   color: #fecdd3;
   background: rgba(244, 63, 94, 0.28);
-  border-color: rgba(253, 164, 175, 0.44);
 }
 
 .webpage-empty-add {
@@ -1734,15 +2504,8 @@ html {
   color: var(--lg-ink-2);
   font-size: 13px;
   cursor: pointer;
-  transition: border-color 0.18s ease, color 0.18s ease;
 }
 
-.webpage-empty-add:hover {
-  border-color: rgba(255, 255, 255, 0.44);
-  color: #ffffff;
-}
-
-/* ===== Back Top Orb ===== */
 .navio-backtop {
   width: 40px;
   height: 40px;
@@ -1751,112 +2514,6 @@ html {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.2s ease, background-color 0.2s ease;
-}
-
-.navio-backtop:hover {
-  transform: translateY(-2px);
-}
-
-/* ===== Responsive ===== */
-@media (max-width: 880px) {
-  .navio-canvas {
-    padding-left: 14px;
-    padding-right: 14px;
-  }
-
-  .navio-topbar {
-    grid-template-columns: 1fr auto;
-    grid-template-rows: auto auto;
-    row-gap: 10px;
-    top: 10px;
-  }
-
-  .navio-topbar-left {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .navio-topbar-right {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .navio-mode-capsule {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-self: center;
-  }
-}
-
-@media (max-width: 640px) {
-  .navio-group-tabs {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    overflow-x: auto;
-    padding: 2px 0 6px;
-    scrollbar-width: none;
-  }
-
-  .navio-group-tabs::-webkit-scrollbar {
-    display: none;
-  }
-
-  .navio-group-tab {
-    flex-shrink: 0;
-    height: 32px;
-    padding: 0 12px;
-    font-size: 12.5px;
-  }
-}
-
-@media (max-width: 520px) {
-  .navio-canvas {
-    padding-left: 10px;
-    padding-right: 10px;
-  }
-
-  .navio-brand-clock-pill {
-    height: 36px;
-    padding: 0 12px;
-    gap: 8px;
-  }
-
-  .navio-brand-text {
-    font-size: 14px;
-  }
-
-  .navio-group-tray {
-    padding: 14px 12px 16px;
-    border-radius: 18px;
-  }
-
-  .navio-group-header {
-    margin-bottom: 12px;
-  }
-
-  .navio-group-title {
-    font-size: 15px;
-  }
-
-  .icon-small-box {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px 6px;
-  }
-
-  .icon-info-box {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
-  .webpage-domain-chip {
-    display: none;
-  }
-
-  .webpage-row {
-    padding: 8px 11px;
-    gap: 9px;
-  }
 }
 
 /* ===== Scrollbar Styling ===== */
@@ -1865,28 +2522,24 @@ html {
   scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
 }
 
-.sun-main > :global(.show-native-scrollbar) {
-  scrollbar-gutter: stable both-edges;
-}
-
 :global(.show-native-scrollbar::-webkit-scrollbar) {
   width: var(--sp-scrollbar-width);
 }
 
 :global(.show-native-scrollbar::-webkit-scrollbar-track) {
   background: transparent;
-  margin: 24px 0;
+  margin: 14px 0;
 }
 
 :global(.show-native-scrollbar::-webkit-scrollbar-thumb) {
-  background: rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.24);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 
 :global(.show-native-scrollbar::-webkit-scrollbar-thumb:hover) {
-  background: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.44);
   background-clip: content-box;
 }
 

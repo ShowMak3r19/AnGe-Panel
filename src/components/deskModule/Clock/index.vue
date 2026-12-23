@@ -5,9 +5,11 @@ import { t } from '@/locales'
 const props = withDefaults(defineProps<{
   hideSecond?: boolean
   compact?: boolean
+  sidebar?: boolean
 }>(), {
   hideSecond: false,
   compact: false,
+  sidebar: false,
 })
 
 interface CurrentDate {
@@ -65,7 +67,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="navio-clock select-none" :class="{ 'is-compact': compact }">
+  <div class="navio-clock select-none" :class="{ 'is-compact': compact, 'is-sidebar': sidebar }">
     <span class="navio-clock-time">
       {{ currentDate.time }}
     </span>
@@ -106,6 +108,30 @@ onBeforeUnmount(() => {
   text-shadow: var(--lg-text-shadow);
 }
 
+/* Sidebar mode: left-aligned crisp desktop dashboard clock */
+.navio-clock.is-sidebar {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+
+.navio-clock.is-sidebar .navio-clock-time {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.navio-clock.is-sidebar .navio-clock-meta {
+  margin-top: 0;
+  font-size: 12.5px;
+  color: var(--lg-ink-2);
+  white-space: nowrap;
+}
+
+/* Compact inline mode for mobile topbar */
 .navio-clock.is-compact {
   flex-direction: row;
   align-items: baseline;

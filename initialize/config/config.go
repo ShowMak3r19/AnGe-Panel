@@ -13,6 +13,7 @@ func getDefaultConfig() map[string]map[string]string {
 			"http_port":        "3005",
 			"source_path":      "./uploads",      // 存放文件的路径
 			"source_temp_path": "./runtime/temp", // 存放文件的缓存路径
+			"lan_auto_login":   "true",           // 局域网直连免登（反代域名仍需登录）
 		},
 		"sqlite": {
 			"file_path": "./database/database.db",
