@@ -57,7 +57,8 @@ RUN apk add --no-cache bash ca-certificates su-exec tzdata \
     && /app/ange-panel -config \
     && mkdir -p /app/defaults \
     && rm -rf /app/defaults/conf \
-    && mv /app/conf /app/defaults/conf
+    && mv /app/conf /app/defaults/conf \
+    && rm -rf /app/runtime
 
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["/app/ange-panel"]

@@ -32,7 +32,7 @@ const (
 )
 
 var (
-	iconCacheDir = "./runtime/icon-cache"
+	iconCacheDir = "./database/icon-cache"
 
 	iconProxySem = make(chan struct{}, iconProxyMaxConcurrent)
 
