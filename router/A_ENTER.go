@@ -59,12 +59,12 @@ func webNoCache() gin.HandlerFunc {
 			c.Header("Pragma", "no-cache")
 			c.Header("Expires", "0")
 			c.Header("Surrogate-Control", "no-store")
-			if path == "/" ||
-				path == "/index.html" ||
-				path == "/sw.js" ||
-				path == "/service-worker.js" {
+			// 仅在旧 PWA Service Worker 路由下发 Clear-Site-Data，避免每次打开首页都清空整个站点的 HTTP 图片缓存
+			if path == "/sw.js" || path == "/service-worker.js" {
 				c.Header("Clear-Site-Data", `"cache"`)
 			}
+		} else if strings.HasPrefix(path, "/uploads/") {
+			c.Header("Cache-Control", "public, max-age=604800")
 		}
 		c.Next()
 	}

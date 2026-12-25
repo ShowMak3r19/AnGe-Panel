@@ -1,0 +1,1 @@
+import{aZ as l}from"./index-cb6ec601.js";const a=[{label:"English",key:"en-US",value:"en-US"},{label:"简体中文",key:"zh-CN",value:"zh-CN"}];function e(n){return l({url:"/login",data:n})}function t(){return l({url:"/logout"})}export{e as a,t as b,a as l};

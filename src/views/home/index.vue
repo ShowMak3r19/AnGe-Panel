@@ -10,6 +10,7 @@ import { getList as getGroupList } from '@/api/panel/itemIconGroup'
 import { set as setUserConfig } from '@/api/panel/userConfig'
 
 import { setTitle, updateLocalUserInfo } from '@/utils/cmn'
+import { resolveIconProxyUrl } from '@/utils/iconProxy'
 import { useAuthStore, usePanelState } from '@/store'
 import { GLASS_PRESETS } from '@/store/modules/panel/helper'
 import { PanelPanelConfigStyleEnum, PanelStateNetworkModeEnum } from '@/enums'
@@ -153,7 +154,7 @@ function extractDomain(url?: string): string {
 
 function getWebpageFavicon(item: Panel.ItemInfo): string {
   if (item.icon?.itemType === 2 && item.icon.src)
-    return item.icon.src
+    return resolveIconProxyUrl(item.icon.src)
   const domain = extractDomain(item.url)
   if (!domain || /^\d+\.\d+\.\d+\.\d+$/.test(domain) || domain === 'localhost')
     return ''

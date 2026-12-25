@@ -44,7 +44,7 @@ const titleColorStyle = computed(() => {
       class="app-icon-info lg-card"
     >
       <div class="app-icon-info-icon" :style="customCardTint ? { backgroundColor: customCardTint } : undefined">
-        <ItemIcon :item-icon="itemInfo?.icon" force-background="transparent" :size="50" />
+        <ItemIcon :item-icon="itemInfo?.icon" :fallback-text="itemInfo?.title" force-background="transparent" :size="50" />
       </div>
 
       <div class="app-icon-info-body">
@@ -68,7 +68,7 @@ const titleColorStyle = computed(() => {
         :style="{ width: `${effectiveSmallSize}px`, height: `${effectiveSmallSize}px` }"
         :title="itemInfo?.description || itemInfo?.title"
       >
-        <ItemIcon :item-icon="itemInfo?.icon" :size="effectiveSmallSize" />
+        <ItemIcon :item-icon="itemInfo?.icon" :fallback-text="itemInfo?.title" :size="effectiveSmallSize" />
       </div>
 
       <div

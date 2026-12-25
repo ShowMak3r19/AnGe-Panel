@@ -23,4 +23,7 @@ func InitItemIcon(router *gin.RouterGroup) {
 	{
 		rPublic.POST("/panel/itemIcon/getListByGroupId", itemIcon.GetListByGroupId)
 	}
+
+	// 同源远程图标代理缓存（供 <img> 直接加载，内置 SSRF 与图片类型校验）
+	router.GET("/panel/itemIcon/proxy", itemIcon.ProxyIcon)
 }
