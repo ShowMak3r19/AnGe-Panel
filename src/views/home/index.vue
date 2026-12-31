@@ -257,7 +257,7 @@ function getPreviewLimitForGroup(group: ItemGroup): number {
     return 0
   const style = getGroupViewStyle(group.id)
   if (style === 'capsule')
-    return Math.max(6, Math.min(base, 12))
+    return Math.max(8, Math.min(base, 16))
   return base
 }
 
@@ -279,6 +279,14 @@ const bentoPlacementList = computed<BentoPlacement[]>(() => {
       : viewportWidth.value >= 1280
         ? 15
         : 13
+
+  const capsuleCap = viewportWidth.value >= 2200
+    ? 10
+    : viewportWidth.value >= 1680
+      ? 9
+      : viewportWidth.value >= 1280
+        ? 8
+        : 6
 
   let i = 0
   while (i < list.length) {
@@ -364,8 +372,8 @@ const bentoPlacementList = computed<BentoPlacement[]>(() => {
       }
     }
 
-    // 长条胶囊模式：相邻两个小分组（<= 6 项）自动 12+12 并排
-    if (s1 === 'capsule' && c1 <= 6) {
+    // 长条胶囊模式：若相邻两组各自 <= 2 行就能在单视觉行内并排（如 9+5 -> 5列+3列），按列数精准分配 24 列
+    if (s1 === 'capsule' && c1 <= capsuleCap + 2) {
       const g2 = list[i + 1]
       if (
         g2
@@ -373,12 +381,17 @@ const bentoPlacementList = computed<BentoPlacement[]>(() => {
         && !g2.sortStatus
         && !isGroupCollapsed(g2.id)
         && getGroupViewStyle(g2.id) === 'capsule'
-        && getDisplayItems(g2).length <= 6
       ) {
-        result[i] = { span: 12, pairedRight: false }
-        result[i + 1] = { span: 12, pairedRight: true }
-        i += 2
-        continue
+        const c2 = getDisplayItems(g2).length
+        const needCols1 = Math.max(2, Math.ceil(c1 / 2))
+        const needCols2 = Math.max(2, Math.ceil(c2 / 2))
+        if (c2 <= capsuleCap && needCols1 + needCols2 <= capsuleCap) {
+          const span1 = Math.max(8, Math.min(16, Math.round((needCols1 / (needCols1 + needCols2)) * 24)))
+          result[i] = { span: span1, pairedRight: false }
+          result[i + 1] = { span: 24 - span1, pairedRight: true }
+          i += 2
+          continue
+        }
       }
     }
 
@@ -2817,8 +2830,8 @@ html {
 .navio-capsule-grid {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 8px 10px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 7px 8px;
 }
 
 .navio-empty-state {
@@ -3154,6 +3167,11 @@ html {
     gap: 6px 5px;
   }
 
+  .navio-capsule-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 6px 7px;
+  }
+
   .webpage-row {
     min-height: 34px;
     padding: 5px 10px;
@@ -3176,8 +3194,8 @@ html {
   }
 
   .navio-capsule-grid {
-    grid-template-columns: repeat(auto-fill, minmax(204px, 1fr));
-    gap: 9px 11px;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 8px 9px;
   }
 }
 
@@ -3193,8 +3211,8 @@ html {
   }
 
   .navio-capsule-grid {
-    grid-template-columns: repeat(auto-fill, minmax(224px, 1fr));
-    gap: 11px 12px;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 9px 10px;
   }
 }
 

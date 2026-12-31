@@ -53,7 +53,7 @@ const titleColorStyle = computed(() => {
       class="app-icon-info lg-card"
     >
       <div class="app-icon-info-icon" :style="customCardTint ? { backgroundColor: customCardTint } : undefined">
-        <ItemIcon :item-icon="itemInfo?.icon" :fallback-text="itemInfo?.title" force-background="transparent" :size="30" />
+        <ItemIcon :item-icon="itemInfo?.icon" :fallback-text="itemInfo?.title" force-background="transparent" :size="28" />
       </div>
 
       <div class="app-icon-info-body">
@@ -97,10 +97,10 @@ const titleColorStyle = computed(() => {
 .app-icon-info {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   width: 100%;
-  min-height: 42px;
-  padding: 5px 12px 5px 6px;
+  min-height: 38px;
+  padding: 4px 10px 4px 5px;
   border-radius: 999px;
 }
 
@@ -109,8 +109,8 @@ const titleColorStyle = computed(() => {
 }
 
 .app-icon-info-icon {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.08);
@@ -134,7 +134,7 @@ const titleColorStyle = computed(() => {
 }
 
 .app-icon-info-title {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: var(--lg-font-weight-title);
   line-height: 1.25;
   letter-spacing: 0.01em;
@@ -209,8 +209,8 @@ const titleColorStyle = computed(() => {
   }
 
   .app-icon-info {
-    min-height: 44px;
-    padding: 6px 13px 6px 7px;
+    min-height: 40px;
+    padding: 5px 11px 5px 6px;
   }
 }
 
