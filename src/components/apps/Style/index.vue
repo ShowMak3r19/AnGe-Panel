@@ -5,7 +5,7 @@ import { NButton, NButtonGroup, NCard, NCollapse, NCollapseItem, NColorPicker, N
 import { getList } from '@/api/system/file'
 import { RoundCardModal } from '@/components/common'
 import { useAuthStore, usePanelState } from '@/store'
-import { GLASS_PRESETS } from '@/store/modules/panel/helper'
+import { DEFAULT_PRIMARY_GROUP_NAMES, GLASS_PRESETS } from '@/store/modules/panel/helper'
 import { set as setUserConfig } from '@/api/panel/userConfig'
 import { PanelPanelConfigStyleEnum } from '@/enums/panel'
 import { t } from '@/locales'
@@ -45,6 +45,28 @@ const webpageDoubleCol = computed({
   get: () => panelState.panelConfig.webpageLayout === 'double',
   set: (val: boolean) => {
     panelState.panelConfig.webpageLayout = val ? 'double' : 'single'
+  },
+})
+
+const iconShapeOptions = computed(() => [
+  { label: t('apps.baseSettings.iconShapeCircle'), value: 'circle' },
+  { label: t('apps.baseSettings.iconShapeCrystal'), value: 'crystal' },
+  { label: t('apps.baseSettings.iconShapeSquircle'), value: 'squircle' },
+])
+
+const primaryGroupNamesText = computed({
+  get: () => {
+    const list = panelState.panelConfig.primaryGroupNames
+    if (Array.isArray(list) && list.length > 0)
+      return list.join(', ')
+    return DEFAULT_PRIMARY_GROUP_NAMES.join(', ')
+  },
+  set: (val: string) => {
+    const parsed = val
+      .split(/[,，、\n]+/)
+      .map(s => s.trim())
+      .filter(Boolean)
+    panelState.panelConfig.primaryGroupNames = parsed.length > 0 ? parsed : [...DEFAULT_PRIMARY_GROUP_NAMES]
   },
 })
 
@@ -281,6 +303,13 @@ function resetPanelConfig() {
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <div class="field-caption">
+            {{ $t('apps.baseSettings.iconShape') }}
+          </div>
+          <NSelect v-model:value="panelState.panelConfig.iconShape" :options="iconShapeOptions" size="small" />
+        </div>
+
+        <div>
+          <div class="field-caption">
             {{ $t('common.style') }}
           </div>
           <NSelect v-model:value="panelState.panelConfig.iconStyle" :options="iconTypeOptions" size="small" />
@@ -306,7 +335,7 @@ function resetPanelConfig() {
           <NInput v-model:value="panelState.panelConfig.logoText" size="small" type="text" show-count :maxlength="20" placeholder="Navio" />
         </div>
 
-        <div class="flex items-end">
+        <div class="sm:col-span-2 flex items-end">
           <div v-if="panelState.panelConfig.iconStyle === PanelPanelConfigStyleEnum.info" class="switch-item w-full">
             <span>{{ $t('apps.baseSettings.hideDescription') }}</span>
             <NSwitch v-model:value="panelState.panelConfig.iconTextInfoHideDescription" size="small" />
@@ -315,6 +344,33 @@ function resetPanelConfig() {
             <span>{{ $t('apps.baseSettings.hideTitle') }}</span>
             <NSwitch v-model:value="panelState.panelConfig.iconTextIconHideTitle" size="small" />
           </div>
+        </div>
+      </div>
+
+      <div class="mt-3.5 space-y-2.5 pt-3 border-t border-white/10">
+        <div class="switch-item">
+          <span>{{ $t('apps.baseSettings.collapseSecondaryGroups') }}</span>
+          <NSwitch v-model:value="panelState.panelConfig.collapseSecondaryGroups" size="small" />
+        </div>
+
+        <div v-if="panelState.panelConfig.collapseSecondaryGroups !== false">
+          <div class="field-caption">
+            {{ $t('apps.baseSettings.primaryGroupNames') }}
+          </div>
+          <NInput
+            v-model:value="primaryGroupNamesText"
+            size="small"
+            type="text"
+            placeholder="APP, AI, PT, 其他工具"
+          />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>{{ $t('apps.baseSettings.groupPreviewLimit') }}</span>
+            <span class="value-badge">{{ (panelState.panelConfig.groupPreviewLimit ?? 12) === 0 ? '全部展开' : `${panelState.panelConfig.groupPreviewLimit ?? 12} 项` }}</span>
+          </div>
+          <NSlider v-model:value="panelState.panelConfig.groupPreviewLimit" :min="0" :max="36" :step="2" />
         </div>
       </div>
 

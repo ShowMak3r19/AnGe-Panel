@@ -6,21 +6,25 @@ const props = withDefaults(defineProps<{
   hideSecond?: boolean
   compact?: boolean
   sidebar?: boolean
+  hero?: boolean
 }>(), {
   hideSecond: false,
   compact: false,
   sidebar: false,
+  hero: false,
 })
 
 interface CurrentDate {
   time: string
   date: string
+  fullDate: string
   week: string
 }
 
 const currentDate = ref<CurrentDate>({
   time: '--:--',
   date: '--/--',
+  fullDate: '----/--/--',
   week: '--',
 })
 
@@ -37,6 +41,7 @@ function updateCurrentDate() {
     currentDate.value.time = `${hours}:${minutes}`
   }
 
+  const year = now.getFullYear()
   const day = String(now.getDate()).padStart(2, '0')
   const month = String(now.getMonth() + 1).padStart(2, '0')
 
@@ -51,6 +56,7 @@ function updateCurrentDate() {
   ]
   currentDate.value.week = daysOfWeek[now.getDay()]
   currentDate.value.date = `${month}/${day}`
+  currentDate.value.fullDate = `${year}年${Number(month)}月${Number(day)}日`
 }
 
 let intervalId: ReturnType<typeof setInterval> | null = null
@@ -67,14 +73,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="navio-clock select-none" :class="{ 'is-compact': compact, 'is-sidebar': sidebar }">
+  <div class="navio-clock select-none" :class="{ 'is-compact': compact, 'is-sidebar': sidebar, 'is-hero': hero }">
     <span class="navio-clock-time">
       {{ currentDate.time }}
     </span>
     <span class="navio-clock-meta">
-      <span>{{ currentDate.date }}</span>
+      <span>{{ hero ? currentDate.fullDate : currentDate.date }}</span>
       <span class="navio-clock-dot">·</span>
       <span>{{ currentDate.week }}</span>
+      <slot name="meta" />
     </span>
   </div>
 </template>
@@ -84,28 +91,42 @@ onBeforeUnmount(() => {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  line-height: 1.1;
+  line-height: 1.08;
 }
 
 .navio-clock-time {
-  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-size: clamp(2.1rem, 4.2vw, 3.15rem);
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.015em;
   font-variant-numeric: tabular-nums;
   color: var(--lg-ink-1);
   text-shadow: var(--lg-text-shadow-strong);
 }
 
 .navio-clock-meta {
-  margin-top: 3px;
+  margin-top: 5px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12.5px;
   font-weight: var(--lg-font-weight-body);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.025em;
   color: var(--lg-ink-2);
   text-shadow: var(--lg-text-shadow);
+}
+
+/* Hero centered clock (Nexus style) */
+.navio-clock.is-hero .navio-clock-time {
+  font-size: clamp(2.5rem, 4.6vw, 3.6rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.navio-clock.is-hero .navio-clock-meta {
+  margin-top: 6px;
+  font-size: 13px;
 }
 
 /* Sidebar mode: left-aligned crisp desktop dashboard clock */

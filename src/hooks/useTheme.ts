@@ -128,13 +128,14 @@ export function useTheme() {
       panelState.panelConfig.glassPreset,
       panelState.panelConfig.glassOpacity,
       panelState.panelConfig.glassBlur,
+      panelState.panelConfig.iconShape,
     ],
-    ([preset, opacityVal, blurVal]) => {
+    ([preset, opacityVal, blurVal, iconShapeVal]) => {
       const root = document.documentElement
-      const opacity = typeof opacityVal === 'number' && !Number.isNaN(opacityVal)
+      const opacity = (typeof opacityVal === 'number' && !Number.isNaN(opacityVal))
         ? Math.max(0, Math.min(95, opacityVal))
         : 8
-      const blur = typeof blurVal === 'number' && !Number.isNaN(blurVal)
+      const blur = (typeof blurVal === 'number' && !Number.isNaN(blurVal))
         ? Math.max(0, Math.min(32, blurVal))
         : 0
       const alpha = Number((opacity / 100).toFixed(3))
@@ -150,7 +151,10 @@ export function useTheme() {
         ? (blur <= 4 ? '112%' : '136%')
         : (tier === 'frosted' ? '162%' : '148%')
 
+      const shape = (iconShapeVal === 'squircle' || iconShapeVal === 'crystal') ? iconShapeVal : 'circle'
+
       root.dataset.glassTier = tier
+      root.dataset.iconShape = shape
       root.style.setProperty('--lg-alpha', String(alpha))
       root.style.setProperty('--lg-blur', `${blur}px`)
       root.style.setProperty('--lg-sat', sat)

@@ -128,6 +128,12 @@ function handleGlobalKeydown(e: KeyboardEvent) {
   inputRef.value?.focus()
 }
 
+function focusInput() {
+  inputRef.value?.focus()
+}
+
+defineExpose({ focusInput })
+
 onMounted(() => {
   moduleConfig.getValueByNameFromCloud<State>(moduleConfigName).then(({ code, data }) => {
     if (code === 0 && data?.currentSearchEngine)
@@ -234,9 +240,9 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 48px;
-  padding: 4px 6px 4px 8px;
-  border-radius: 16px;
+  height: 46px;
+  padding: 4px 7px 4px 8px;
+  border-radius: 999px;
   color: var(--lg-ink-1);
   transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
 }
@@ -248,11 +254,11 @@ onUnmounted(() => {
 }
 
 .navio-engine-trigger {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   border: 0;
-  border-radius: 11px;
+  border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
   display: inline-flex;
   align-items: center;
@@ -268,12 +274,12 @@ onUnmounted(() => {
 .navio-search-input {
   flex: 1;
   min-width: 0;
-  height: 38px;
+  height: 36px;
   background: transparent;
   border: 0;
   outline: none;
   color: var(--lg-ink-1);
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: var(--lg-font-weight-body);
   padding: 0 6px;
   text-shadow: var(--lg-text-shadow);
@@ -316,7 +322,7 @@ onUnmounted(() => {
   height: 34px;
   flex-shrink: 0;
   border: 0;
-  border-radius: 11px;
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -406,8 +412,8 @@ onUnmounted(() => {
   }
 
   .navio-search-shell {
-    height: 44px;
-    border-radius: 14px;
+    height: 42px;
+    border-radius: 999px;
   }
 
   .navio-search-input {

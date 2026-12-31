@@ -1,33 +1,196 @@
-/* 圆形图片保持完整尺寸，保留文字和在线图标原有样式。 */
-.item-icon:has(> .icon-img-wrapper),
-.app-icon-small-icon:has(.icon-img-wrapper) {
+/* ==========================================================================
+ * Navio Unified Icon Shape System (circle / crystal / squircle)
+ * Default "circle": borderless, transparent full-size circular glass icons
+ * so existing 3D circular PNG medallions float cleanly over 4K skins.
+ * ========================================================================== */
+
+/* 1. Default: Borderless Circular Glass (无框圆形玻璃 - 原汁原味透壁纸) */
+:root[data-icon-shape="circle"] .app-icon-small-icon,
+:root:not([data-icon-shape]) .app-icon-small-icon,
+:root[data-icon-shape="circle"] .app-icon-small-icon .item-icon,
+:root:not([data-icon-shape]) .app-icon-small-icon .item-icon,
+:root[data-icon-shape="circle"] .app-icon-small-icon .item-icon-avatar,
+:root:not([data-icon-shape]) .app-icon-small-icon .item-icon-avatar,
+:root[data-icon-shape="circle"] .app-icon-small-icon .icon-img-wrapper,
+:root:not([data-icon-shape]) .app-icon-small-icon .icon-img-wrapper {
   border-radius: 50% !important;
   overflow: hidden;
 }
 
-.app-icon-small-icon:has(.icon-img-wrapper) {
+:root[data-icon-shape="circle"] .app-icon-small-icon,
+:root:not([data-icon-shape]) .app-icon-small-icon {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.34) !important;
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+}
+
+/* 图片类圆形玻璃图标：完全去底、去框、零留白，直接干净悬浮 */
+:root[data-icon-shape="circle"] .app-icon-small-icon:has(.icon-img-wrapper),
+:root:not([data-icon-shape]) .app-icon-small-icon:has(.icon-img-wrapper) {
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.26));
 }
 
-/* 圆形图标悬停：贴合圆边的柔和光晕与微浮起阴影 */
-.app-icon-small:hover .app-icon-small-icon:has(.icon-img-wrapper) {
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.34), 0 0 18px rgba(255, 255, 255, 0.22) !important;
-  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.36)) brightness(1.04);
-}
-
-.item-icon > .icon-img-wrapper {
-  border-radius: 50%;
+:root[data-icon-shape="circle"] .app-icon-small-icon .icon-img-wrapper,
+:root:not([data-icon-shape]) .app-icon-small-icon .icon-img-wrapper {
   padding: 0 !important;
   background: transparent !important;
-  overflow: hidden;
 }
 
-.item-icon > .icon-img-wrapper > .icon-img {
+:root[data-icon-shape="circle"] .app-icon-small-icon .icon-img,
+:root:not([data-icon-shape]) .app-icon-small-icon .icon-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   border-radius: 50%;
+}
+
+:root[data-icon-shape="circle"] .app-icon-small-icon .item-icon-avatar,
+:root:not([data-icon-shape]) .app-icon-small-icon .item-icon-avatar {
+  background-color: transparent !important;
+}
+
+:root[data-icon-shape="circle"] .app-icon-small:hover .app-icon-small-icon,
+:root:not([data-icon-shape]) .app-icon-small:hover .app-icon-small-icon {
+  transform: translateY(-2px) scale(1.07);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.34), 0 0 18px rgba(255, 255, 255, 0.22) !important;
+}
+
+:root[data-icon-shape="circle"] .app-icon-small:hover .app-icon-small-icon:has(.icon-img-wrapper),
+:root:not([data-icon-shape]) .app-icon-small:hover .app-icon-small-icon:has(.icon-img-wrapper) {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.34), 0 0 18px rgba(255, 255, 255, 0.22) !important;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.36)) brightness(1.04);
+}
+
+/* 2. Sheer Translucent Liquid-Glass Squircle (透底液态玻璃方砖 - 方案 1 透明主体专用) */
+:root[data-icon-shape="crystal"] .app-icon-small-icon {
+  border-radius: 23% !important;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.10) 100%) !important;
+  border: 0 !important;
+  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.28) !important;
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+}
+
+:root[data-icon-shape="crystal"] .app-icon-small-icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.26);
+}
+
+:root[data-icon-shape="crystal"] .app-icon-small:hover .app-icon-small-icon {
+  transform: translateY(-2px) scale(1.06);
+  box-shadow:
+    0 0 18px rgba(255, 255, 255, 0.24),
+    0 10px 22px -8px rgba(0, 0, 0, 0.36),
+    0 0 0 1.5px rgba(255, 255, 255, 0.46) !important;
+}
+
+:root[data-icon-shape="crystal"] .app-icon-small-icon .icon-img-wrapper {
+  border-radius: 0 !important;
+  padding: 6px !important;
+  background: transparent !important;
+}
+
+:root[data-icon-shape="crystal"] .app-icon-small-icon .icon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 0;
+}
+
+:root[data-icon-shape="crystal"] .app-icon-small-icon .item-icon-avatar {
+  border-radius: 23% !important;
+  background-color: transparent !important;
+}
+
+/* 3. Smoked Dark-Glass Squircle (暗玻圆角方砖 - 适合深色/风景壁纸与满铺图) */
+:root[data-icon-shape="squircle"] .app-icon-small-icon {
+  border-radius: 23% !important;
+  background: linear-gradient(155deg, rgba(24, 31, 46, 0.86) 0%, rgba(11, 15, 24, 0.92) 100%) !important;
+  border: 0 !important;
+  box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.50) !important;
+}
+
+:root[data-icon-shape="squircle"] .app-icon-small-icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+:root[data-icon-shape="squircle"] .app-icon-small:hover .app-icon-small-icon {
+  transform: translateY(-2px) scale(1.06);
+  box-shadow:
+    0 12px 24px -8px rgba(0, 0, 0, 0.60),
+    0 0 0 1.5px rgba(255, 255, 255, 0.32) !important;
+}
+
+:root[data-icon-shape="squircle"] .app-icon-small-icon .icon-img-wrapper {
+  border-radius: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+:root[data-icon-shape="squircle"] .app-icon-small-icon .icon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+:root[data-icon-shape="squircle"] .app-icon-small-icon .item-icon-avatar {
+  border-radius: 23% !important;
+  background-color: transparent !important;
+}
+
+/* Capsule card icon badge: clean borderless circle in default circle mode */
+:root[data-icon-shape="circle"] .app-icon-info-icon,
+:root:not([data-icon-shape]) .app-icon-info-icon {
+  border-radius: 50% !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+:root[data-icon-shape="crystal"] .app-icon-info-icon,
+:root[data-icon-shape="squircle"] .app-icon-info-icon {
+  border-radius: 10px !important;
+}
+
+.app-icon-info-icon .icon-img-wrapper {
+  border-radius: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+.app-icon-info-icon .icon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 0;
+}
+
+:root[data-icon-shape="circle"] .app-icon-info-icon .icon-img,
+:root:not([data-icon-shape]) .app-icon-info-icon .icon-img {
+  border-radius: 50%;
+}
+
+.app-icon-info-icon .item-icon-avatar {
+  border-radius: 50% !important;
+  background-color: transparent !important;
 }

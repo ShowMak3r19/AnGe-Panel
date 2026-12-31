@@ -40,12 +40,15 @@ declare namespace Panel {
 
     type GlassPreset = 'crystal' | 'frosted' | 'obsidian'
     type WebpageLayout = 'single' | 'double'
+    type IconShape = 'squircle' | 'crystal' | 'circle'
+    type GroupViewStyle = 'icon' | 'capsule'
 
     interface panelConfig{
         backgroundImageSrc?:string
         backgroundBlur?:number
         backgroundMaskNumber?:number
         iconStyle?:PanelPanelConfigStyleEnum
+        iconShape?: IconShape
         iconTextColor?:string
         iconTextInfoHideDescription?:boolean
         iconTextIconHideTitle?:boolean
@@ -75,6 +78,12 @@ declare namespace Panel {
         glassBlur?: number
         groupTrayShow?: boolean
         webpageLayout?: WebpageLayout
+
+        // Flowing overview & smart group folding
+        groupViewStyles?: Record<string, GroupViewStyle>
+        collapseSecondaryGroups?: boolean
+        primaryGroupNames?: string[]
+        groupPreviewLimit?: number
 
         // Spacing (px)
         searchToBelowGapPx?: number

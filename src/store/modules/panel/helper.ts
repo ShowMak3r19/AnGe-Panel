@@ -4,6 +4,7 @@ import defaultBackground from '@/assets/defaultBackground.webp'
 
 const LOCAL_NAME = 'panelStorage'
 export const DEFAULT_LOGO_TEXT = 'Navio'
+export const DEFAULT_PRIMARY_GROUP_NAMES = ['APP', 'AI', 'PT', '其他工具']
 
 export interface GlassPresetOption {
   key: Panel.GlassPreset
@@ -38,15 +39,16 @@ export function defaultStatePanelConfig(): Panel.panelConfig {
     backgroundBlur: 0,
     backgroundMaskNumber: 0,
     iconStyle: PanelPanelConfigStyleEnum.icon,
+    iconShape: 'circle',
     iconTextColor: '#ffffff',
     iconTextInfoHideDescription: false,
     iconTextIconHideTitle: false,
     logoText: DEFAULT_LOGO_TEXT,
     logoImageSrc: '',
-    topHeaderShow: false,
+    topHeaderShow: true,
     clockShowSecond: false,
-    searchBoxShow: false,
-    searchBoxSearchIcon: false,
+    searchBoxShow: true,
+    searchBoxSearchIcon: true,
     marginBottom: 10,
     marginTop: 10,
     maxWidth: 1200,
@@ -64,8 +66,14 @@ export function defaultStatePanelConfig(): Panel.panelConfig {
     glassPreset: 'crystal',
     glassOpacity: GLASS_PRESETS.crystal.opacity,
     glassBlur: GLASS_PRESETS.crystal.blur,
-    groupTrayShow: true,
-    webpageLayout: 'single',
+    groupTrayShow: false,
+    webpageLayout: 'double',
+
+    // Flowing overview & smart group folding
+    groupViewStyles: {},
+    collapseSecondaryGroups: true,
+    primaryGroupNames: [...DEFAULT_PRIMARY_GROUP_NAMES],
+    groupPreviewLimit: 12,
 
     // Spacing (px)
     searchToBelowGapPx: 26,
@@ -96,10 +104,29 @@ export function normalizePanelConfig(config?: Panel.panelConfig): Panel.panelCon
     panelConfig.glassBlur = Math.max(0, Math.min(32, Math.round(panelConfig.glassBlur)))
 
   if (typeof panelConfig.groupTrayShow !== 'boolean')
-    panelConfig.groupTrayShow = true
+    panelConfig.groupTrayShow = false
 
   if (panelConfig.webpageLayout !== 'single' && panelConfig.webpageLayout !== 'double')
-    panelConfig.webpageLayout = 'single'
+    panelConfig.webpageLayout = 'double'
+
+  if (panelConfig.iconShape !== 'squircle' && panelConfig.iconShape !== 'crystal' && panelConfig.iconShape !== 'circle')
+    panelConfig.iconShape = 'circle'
+
+  if (!panelConfig.groupViewStyles || typeof panelConfig.groupViewStyles !== 'object' || Array.isArray(panelConfig.groupViewStyles))
+    panelConfig.groupViewStyles = {}
+
+  if (typeof panelConfig.collapseSecondaryGroups !== 'boolean')
+    panelConfig.collapseSecondaryGroups = true
+
+  if (!Array.isArray(panelConfig.primaryGroupNames) || panelConfig.primaryGroupNames.length === 0)
+    panelConfig.primaryGroupNames = [...DEFAULT_PRIMARY_GROUP_NAMES]
+  else
+    panelConfig.primaryGroupNames = panelConfig.primaryGroupNames.map(s => String(s || '').trim()).filter(Boolean)
+
+  if (typeof panelConfig.groupPreviewLimit !== 'number' || Number.isNaN(panelConfig.groupPreviewLimit))
+    panelConfig.groupPreviewLimit = 12
+  else
+    panelConfig.groupPreviewLimit = Math.max(0, Math.min(60, Math.round(panelConfig.groupPreviewLimit)))
 
   return panelConfig
 }
