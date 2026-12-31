@@ -240,8 +240,8 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 40px;
-  padding: 3px 6px 3px 6px;
+  height: 46px;
+  padding: 4px 7px 4px 8px;
   border-radius: 999px;
   color: var(--lg-ink-1);
   transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
@@ -254,8 +254,8 @@ onUnmounted(() => {
 }
 
 .navio-engine-trigger {
-  width: 31px;
-  height: 31px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   border: 0;
   border-radius: 999px;
@@ -274,12 +274,12 @@ onUnmounted(() => {
 .navio-search-input {
   flex: 1;
   min-width: 0;
-  height: 32px;
+  height: 36px;
   background: transparent;
   border: 0;
   outline: none;
   color: var(--lg-ink-1);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: var(--lg-font-weight-body);
   padding: 0 6px;
   text-shadow: var(--lg-text-shadow);
@@ -318,8 +318,8 @@ onUnmounted(() => {
 
 .navio-search-icon-btn,
 .navio-search-submit-btn {
-  width: 31px;
-  height: 31px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   border: 0;
   border-radius: 999px;

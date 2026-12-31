@@ -83,7 +83,7 @@ const titleColorStyle = computed(() => {
             :class="{ 'is-ops-stopped': isOpsStopped }"
           >
             <div class="app-icon-info-icon" :style="customCardTint ? { backgroundColor: customCardTint } : undefined">
-              <ItemIcon :item-icon="itemInfo?.icon" :fallback-text="itemInfo?.title" force-background="transparent" :size="30" />
+              <ItemIcon :item-icon="itemInfo?.icon" :fallback-text="itemInfo?.title" force-background="transparent" :size="36" />
             </div>
 
             <div class="app-icon-info-body">
@@ -165,7 +165,7 @@ const titleColorStyle = computed(() => {
         class="app-icon-info lg-card"
       >
         <div class="app-icon-info-icon" :style="customCardTint ? { backgroundColor: customCardTint } : undefined">
-          <ItemIcon :item-icon="itemInfo?.icon" :fallback-text="itemInfo?.title" force-background="transparent" :size="28" />
+          <ItemIcon :item-icon="itemInfo?.icon" :fallback-text="itemInfo?.title" force-background="transparent" :size="34" />
         </div>
 
         <div class="app-icon-info-body">
@@ -206,14 +206,14 @@ const titleColorStyle = computed(() => {
 </template>
 
 <style scoped>
-/* ===== Capsule Pill Mode (Compact Icon + Title) ===== */
+/* ===== Capsule Pill Mode (Spacious Icon + Title) ===== */
 .app-icon-info {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
-  min-height: 38px;
-  padding: 4px 10px 4px 5px;
+  min-height: 48px;
+  padding: 6px 14px 6px 8px;
   border-radius: 999px;
 }
 
@@ -222,8 +222,8 @@ const titleColorStyle = computed(() => {
 }
 
 .app-icon-info-icon {
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.08);
@@ -247,9 +247,9 @@ const titleColorStyle = computed(() => {
 }
 
 .app-icon-info-title {
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: var(--lg-font-weight-title);
-  line-height: 1.25;
+  line-height: 1.3;
   letter-spacing: 0.01em;
   color: var(--lg-ink-1);
   text-shadow: var(--lg-text-shadow);
@@ -258,10 +258,10 @@ const titleColorStyle = computed(() => {
 
 /* ===== 1D Soft Recessed Ops Slot (Local Services Capsule Only) ===== */
 .app-icon-info.has-ops {
-  min-height: 50px;
-  padding: 5px 9px 5px 7px;
-  border-radius: 15px;
-  gap: 8px;
+  min-height: 56px;
+  padding: 7px 13px 7px 9px;
+  border-radius: 16px;
+  gap: 10px;
 }
 
 .app-icon-info.has-ops.is-ops-stopped {
@@ -269,28 +269,28 @@ const titleColorStyle = computed(() => {
 }
 
 .app-icon-info.has-ops .app-icon-info-icon {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
 }
 
 .app-icon-info.has-ops .app-icon-info-body {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
 }
 
 .app-ops-slot {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   max-width: 100%;
-  padding: 1px 6px;
+  padding: 1.5px 7px;
   border-radius: 7px;
   background: rgba(0, 0, 0, 0.22);
   border: 1px solid rgba(255, 255, 255, 0.11);
-  font-size: 11px;
-  line-height: 15px;
+  font-size: 11.5px;
+  line-height: 16px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -397,8 +397,8 @@ const titleColorStyle = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 3px 3px 2px;
-  border-radius: 14px;
+  padding: 5px 4px 4px;
+  border-radius: 16px;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -428,11 +428,11 @@ const titleColorStyle = computed(() => {
 
 .app-icon-small-title {
   width: 100%;
-  margin-top: 5px;
+  margin-top: 7px;
   padding: 0 2px;
   text-align: center;
-  font-size: 11.5px;
-  line-height: 1.25;
+  font-size: 12px;
+  line-height: 1.3;
   font-weight: var(--lg-font-weight-body);
   letter-spacing: 0.012em;
   color: var(--lg-ink-1);
@@ -450,22 +450,22 @@ const titleColorStyle = computed(() => {
 
 @media (min-width: 1680px) {
   .app-icon-small {
-    padding: 4px 4px 3px;
+    padding: 6px 5px 4px;
   }
 
   .app-icon-small-title {
-    margin-top: 6px;
-    font-size: 12px;
+    margin-top: 8px;
+    font-size: 12.5px;
   }
 
   .app-icon-info {
-    min-height: 40px;
-    padding: 5px 11px 5px 6px;
+    min-height: 50px;
+    padding: 7px 14px 7px 8px;
   }
 
   .app-icon-info.has-ops {
-    min-height: 52px;
-    padding: 6px 10px 6px 8px;
+    min-height: 58px;
+    padding: 7px 14px 7px 10px;
   }
 
   .app-ops-slot {
@@ -483,7 +483,7 @@ const titleColorStyle = computed(() => {
   }
 
   .app-icon-info.has-ops {
-    min-height: 56px;
+    min-height: 62px;
   }
 
   .app-ops-slot {

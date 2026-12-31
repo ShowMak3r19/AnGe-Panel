@@ -35,28 +35,23 @@ const authStore = useAuthStore()
 const scrollContainerRef = ref<HTMLElement | undefined>(undefined)
 const searchBoxRef = ref<{ focusInput?: () => void } | null>(null)
 const viewportWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1440)
-const viewportHeight = ref(typeof window !== 'undefined' ? window.innerHeight : 900)
 const brokenFavicons = ref<Record<number, boolean>>({})
 
 const isMobile = computed(() => viewportWidth.value <= 640)
 const isDesktopWide = computed(() => viewportWidth.value >= 900)
-const isBentoCapable = computed(() => viewportWidth.value >= 1024)
 
 const responsiveIconSize = computed(() => {
   if (viewportWidth.value <= 520)
     return 54
-  if (viewportHeight.value <= 820 && viewportWidth.value >= 900)
-    return 46
   if (viewportWidth.value >= 2400)
-    return 58
+    return 62
   if (viewportWidth.value >= 1680)
-    return 54
-  return 50
+    return 58
+  return 54
 })
 
 function updateViewportWidth() {
   viewportWidth.value = window.innerWidth
-  viewportHeight.value = window.innerHeight
 }
 
 const editItemInfoShow = ref<boolean>(false)
@@ -343,173 +338,13 @@ function handleSetGroupViewStyle(groupId: number | undefined, style: Panel.Group
 }
 
 function getPreviewLimitForGroup(group: ItemGroup): number {
-  const base = panelState.panelConfig.groupPreviewLimit ?? 16
+  const base = panelState.panelConfig.groupPreviewLimit ?? 12
   if (base <= 0)
     return 0
   const style = getGroupViewStyle(group.id)
   if (style === 'capsule')
-    return Math.max(8, Math.min(base, 16))
+    return Math.max(6, Math.min(base, 12))
   return base
-}
-
-interface BentoPlacement {
-  span: number
-  pairedRight: boolean
-}
-
-const bentoPlacementList = computed<BentoPlacement[]>(() => {
-  const list = visibleGroups.value
-  const result: BentoPlacement[] = list.map(() => ({ span: 24, pairedRight: false }))
-  if (!isBentoCapable.value || selectedFilter.value !== 'all' || isSearching.value || list.length < 2)
-    return result
-
-  const iconCap = viewportWidth.value >= 2200
-    ? 22
-    : viewportWidth.value >= 1680
-      ? 18
-      : viewportWidth.value >= 1280
-        ? 15
-        : 13
-
-  const capsuleCap = viewportWidth.value >= 2200
-    ? 10
-    : viewportWidth.value >= 1680
-      ? 9
-      : viewportWidth.value >= 1280
-        ? 8
-        : 6
-
-  let i = 0
-  while (i < list.length) {
-    const g1 = list[i]
-    if (g1.sortStatus || isGroupCollapsed(g1.id)) {
-      i += 1
-      continue
-    }
-
-    // 网页收藏：相邻两个小分组（<= 6 项）自动 12+12 并排
-    if (isWebpageGroup(g1)) {
-      const c1 = g1.items?.length ?? 0
-      const g2 = list[i + 1]
-      if (g2 && isWebpageGroup(g2) && !g2.sortStatus && !isGroupCollapsed(g2.id)) {
-        const c2 = g2.items?.length ?? 0
-        if (c1 <= 6 && c2 <= 6) {
-          result[i] = { span: 12, pairedRight: false }
-          result[i + 1] = { span: 12, pairedRight: true }
-          i += 2
-          continue
-        }
-      }
-      i += 1
-      continue
-    }
-
-    const s1 = getGroupViewStyle(g1.id)
-    const c1 = getDisplayItems(g1).length
-
-    // 图标模式分组：能同排不折行时，智能 3 组或 2 组按比例拼盘
-    if (s1 === 'icon') {
-      const g2 = list[i + 1]
-      const g3 = list[i + 2]
-
-      if (
-        g2 && g3
-        && !isWebpageGroup(g2) && !isWebpageGroup(g3)
-        && !g2.sortStatus && !g3.sortStatus
-        && !isGroupCollapsed(g2.id) && !isGroupCollapsed(g3.id)
-        && getGroupViewStyle(g2.id) === 'icon'
-        && getGroupViewStyle(g3.id) === 'icon'
-      ) {
-        const c2 = getDisplayItems(g2).length
-        const c3 = getDisplayItems(g3).length
-        if (c1 + c2 + c3 <= iconCap - 1) {
-          const total = Math.max(1, c1 + c2 + c3)
-          let span1 = Math.max(6, Math.round((c1 / total) * 24))
-          let span2 = Math.max(6, Math.round((c2 / total) * 24))
-          let span3 = 24 - span1 - span2
-          if (span3 < 6) {
-            const diff = 6 - span3
-            if (span1 >= span2)
-              span1 -= diff
-            else
-              span2 -= diff
-            span3 = 6
-          }
-          result[i] = { span: span1, pairedRight: false }
-          result[i + 1] = { span: span2, pairedRight: true }
-          result[i + 2] = { span: span3, pairedRight: true }
-          i += 3
-          continue
-        }
-      }
-
-      if (
-        g2
-        && !isWebpageGroup(g2)
-        && !g2.sortStatus
-        && !isGroupCollapsed(g2.id)
-        && getGroupViewStyle(g2.id) === 'icon'
-      ) {
-        const c2 = getDisplayItems(g2).length
-        if (c1 + c2 <= iconCap && c1 <= iconCap - 4 && c2 <= iconCap - 4) {
-          const w1 = c1 + 0.6
-          const w2 = c2 + 0.6
-          const span1 = Math.max(7, Math.min(17, Math.round((w1 / (w1 + w2)) * 24)))
-          result[i] = { span: span1, pairedRight: false }
-          result[i + 1] = { span: 24 - span1, pairedRight: true }
-          i += 2
-          continue
-        }
-      }
-    }
-
-    // 长条胶囊模式：若相邻两组各自 <= 2 行就能在单视觉行内并排（如 9+5 -> 5列+3列），按列数精准分配 24 列
-    if (s1 === 'capsule' && c1 <= capsuleCap + 2) {
-      const g2 = list[i + 1]
-      if (
-        g2
-        && !isWebpageGroup(g2)
-        && !g2.sortStatus
-        && !isGroupCollapsed(g2.id)
-        && getGroupViewStyle(g2.id) === 'capsule'
-      ) {
-        const c2 = getDisplayItems(g2).length
-        const needCols1 = Math.max(2, Math.ceil(c1 / 2))
-        const needCols2 = Math.max(2, Math.ceil(c2 / 2))
-        if (c2 <= capsuleCap && needCols1 + needCols2 <= capsuleCap) {
-          const span1 = Math.max(8, Math.min(16, Math.round((needCols1 / (needCols1 + needCols2)) * 24)))
-          result[i] = { span: span1, pairedRight: false }
-          result[i + 1] = { span: 24 - span1, pairedRight: true }
-          i += 2
-          continue
-        }
-      }
-    }
-
-    i += 1
-  }
-
-  return result
-})
-
-function getBentoSectionStyle(idx: number) {
-  if (!isBentoCapable.value)
-    return undefined
-  const span = bentoPlacementList.value[idx]?.span ?? 24
-  return { gridColumn: `span ${span} / span ${span}` }
-}
-
-function getWebpageGridClass(idx: number) {
-  if (!isWebpageDoubleCol.value)
-    return ''
-  const span = bentoPlacementList.value[idx]?.span ?? 24
-  if (span < 24)
-    return ''
-  if (viewportWidth.value >= 1680)
-    return 'is-quad-col'
-  if (viewportWidth.value >= 1080)
-    return 'is-triple-col'
-  return 'is-double-col'
 }
 
 function isGroupCollapsed(groupId?: number): boolean {
@@ -1692,23 +1527,23 @@ onUnmounted(() => {
                 v-if="isDesktopWide"
                 type="button"
                 class="navio-filter-pill lg-bar is-utility"
-                :title="panelState.panelConfig.webpageLayout === 'double' ? '切换为单列列表' : '切换为多列网格'"
+                :title="panelState.panelConfig.webpageLayout === 'double' ? '切换为单列列表' : '切换为双列列表'"
                 @click="handleToggleWebpageLayout"
               >
                 <SvgIconOnline
                   class="text-[14px]"
                   :icon="panelState.panelConfig.webpageLayout === 'double' ? 'solar:widget-5-linear' : 'solar:list-bold'"
                 />
-                <span>{{ panelState.panelConfig.webpageLayout === 'double' ? '多列' : '单列' }}</span>
+                <span>{{ panelState.panelConfig.webpageLayout === 'double' ? '双列' : '单列' }}</span>
               </button>
             </template>
           </nav>
         </section>
 
         <!-- ================================================================ -->
-        <!-- 主内容区：桌面端智能 24 列 Bento 一屏拼盘 / 移动端自然流式 -->
+        <!-- 主流式内容区：舒展单列分组平铺（仅允许竖向滚动，严禁横向滚动） -->
         <!-- ================================================================ -->
-        <main class="navio-sections" :class="{ 'is-bento-grid': isBentoCapable }">
+        <main class="navio-sections">
           <!-- 搜索无结果态 -->
           <div v-if="isSearching && visibleGroups.length === 0" class="navio-empty-state lg-tray">
             <SvgIconOnline class="text-4xl opacity-80" icon="solar:magnifer-zoom-out-linear" />
@@ -1724,9 +1559,7 @@ onUnmounted(() => {
             :class="[
               showGroupTray ? 'lg-tray navio-section-tray' : 'navio-section-open',
               itemGroup.sortStatus ? 'is-sorting' : '',
-              bentoPlacementList[idx]?.pairedRight && !showGroupTray ? 'is-bento-paired-right' : '',
             ]"
-            :style="getBentoSectionStyle(idx)"
           >
             <!-- 分组头部：折叠箭头 + 组名 + 数量 | 右侧：图标/长条切换 + 展开更多 + 添加/排序 -->
             <div class="navio-group-header">
@@ -1842,8 +1675,8 @@ onUnmounted(() => {
                     item-key="id"
                     :animation="260"
                     class="webpage-list-container"
-                    :class="getWebpageGridClass(idx)"
-                    :style="{ gap: `${isDesktopWide ? Math.min(panelState.panelConfig.webpageListGapPx ?? 7, 7) : (panelState.panelConfig.webpageListGapPx ?? 8)}px` }"
+                    :class="{ 'is-double-col': isWebpageDoubleCol }"
+                    :style="{ gap: `${panelState.panelConfig.webpageListGapPx ?? 10}px` }"
                     filter=".not-drag"
                     :disabled="!itemGroup.sortStatus"
                   >
@@ -2588,28 +2421,18 @@ html {
   inset: 0;
   z-index: 2;
   width: 100%;
+  max-width: 100%;
   height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
 }
 
-@media (min-width: 769px) {
-  .navio-scroll-container {
-    scrollbar-width: none;
-  }
-
-  .navio-scroll-container::-webkit-scrollbar {
-    width: 0;
-    height: 0;
-  }
-}
-
 .navio-canvas {
   width: 100%;
-  max-width: min(95vw, 1380px);
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 20px 22px 66px;
+  padding: 64px 28px 112px;
   box-sizing: border-box;
 }
 
@@ -2618,8 +2441,8 @@ html {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 9px;
-  margin-bottom: 14px;
+  gap: 14px;
+  margin-bottom: 26px;
 }
 
 .navio-hero-clock {
@@ -2630,7 +2453,7 @@ html {
 
 .navio-hero-search {
   width: 100%;
-  max-width: 540px;
+  max-width: 560px;
 }
 
 .navio-filter-strip {
@@ -2638,8 +2461,8 @@ html {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  max-width: 1060px;
+  gap: 8px;
+  max-width: 960px;
 }
 
 .navio-more-anchor {
@@ -2647,14 +2470,14 @@ html {
 }
 
 .navio-filter-pill {
-  height: 28px;
-  padding: 0 11px;
+  height: 32px;
+  padding: 0 13px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   color: var(--lg-ink-2);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   text-shadow: var(--lg-text-shadow);
   cursor: pointer;
@@ -2686,53 +2509,34 @@ html {
 }
 
 /* =========================================================================
- * Group Sections & Smart 24-Col Bento Grids
+ * Group Sections & Grids
  * ========================================================================= */
 .navio-sections {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.navio-sections.is-bento-grid {
-  display: grid;
-  grid-template-columns: repeat(24, minmax(0, 1fr));
-  gap: 14px 22px;
-  align-items: start;
+  gap: 24px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 .navio-group-section {
   min-width: 0;
-  position: relative;
+  max-width: 100%;
 }
 
 .navio-section-open {
-  padding: 1px 0;
-}
-
-.navio-section-open.is-bento-paired-right {
-  padding-left: 16px;
-}
-
-.navio-section-open.is-bento-paired-right::before {
-  content: '';
-  position: absolute;
-  left: -4px;
-  top: 4px;
-  bottom: 4px;
-  width: 1px;
-  background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.22) 25%, rgba(255, 255, 255, 0.18) 75%, transparent 100%);
-  pointer-events: none;
+  padding: 2px 0;
 }
 
 .navio-section-tray {
-  border-radius: 20px;
-  padding: 12px 14px 14px;
+  border-radius: 22px;
+  padding: 16px 18px 20px;
 }
 
 .navio-group-section.is-sorting {
-  border-radius: 20px;
-  padding: 12px 14px 16px;
+  border-radius: 22px;
+  padding: 14px 16px 18px;
   border: 1px solid rgba(240, 216, 208, 0.58) !important;
   background: rgba(18, 22, 32, 0.22);
 }
@@ -2742,9 +2546,9 @@ html {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
-  padding: 0 3px;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 0 4px;
 }
 
 .navio-group-title-wrap {
@@ -2834,18 +2638,6 @@ html {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: opacity 0.18s ease;
-}
-
-@media (hover: hover) and (min-width: 900px) {
-  .navio-group-section:not(.is-sorting) .navio-group-controls {
-    opacity: 0.56;
-  }
-
-  .navio-group-section:hover .navio-group-controls,
-  .navio-group-section:focus-within .navio-group-controls {
-    opacity: 1;
-  }
 }
 
 .navio-view-switch {
@@ -2942,24 +2734,23 @@ html {
 .navio-icon-grid {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
-  gap: 8px 6px;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 14px 10px;
 }
 
 .navio-capsule-grid {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 7px 8px;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 11px;
 }
 
 .navio-capsule-grid.is-ops-capsule-grid {
-  grid-template-columns: repeat(auto-fill, minmax(162px, 1fr));
-  gap: 8px 9px;
+  grid-template-columns: repeat(auto-fill, minmax(224px, 1fr));
+  gap: 11px;
 }
 
 .navio-empty-state {
-  grid-column: 1 / -1;
   padding: 48px 20px;
   border-radius: 22px;
   color: var(--lg-ink-2);
@@ -2977,7 +2768,7 @@ html {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 12px;
+  bottom: 18px;
   z-index: 45;
   display: flex;
   justify-content: center;
@@ -2990,7 +2781,7 @@ html {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 6px;
+  padding: 5px 7px;
   border-radius: 999px;
   max-width: 100%;
   overflow-x: auto;
@@ -3002,8 +2793,8 @@ html {
 }
 
 .dock-mode-btn {
-  height: 34px;
-  padding: 0 13px;
+  height: 36px;
+  padding: 0 14px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -3082,21 +2873,13 @@ html {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.webpage-list-container.is-triple-col {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.webpage-list-container.is-quad-col {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
 .webpage-row {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-height: 38px;
-  padding: 7px 11px;
-  border-radius: 12px;
+  gap: 11px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 14px;
   color: var(--lg-ink-1);
 }
 
@@ -3177,7 +2960,7 @@ html {
 }
 
 .webpage-domain-chip {
-  max-width: 128px;
+  max-width: 150px;
   padding: 2px 8px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.10);
@@ -3266,92 +3049,49 @@ html {
 }
 
 /* =========================================================================
- * Responsive Scaling (Short Desktop / 1680p / 2K / 4K / Mobile)
+ * Responsive Scaling (1680p / 2K / 4K / Mobile)
  * ========================================================================= */
-@media (min-width: 900px) and (max-height: 820px) {
-  .navio-canvas {
-    padding: 14px 20px 58px;
-  }
-
-  .navio-hero {
-    gap: 6px;
-    margin-bottom: 10px;
-  }
-
-  .navio-sections.is-bento-grid {
-    gap: 10px 18px;
-  }
-
-  .navio-group-header {
-    margin-bottom: 5px;
-  }
-
-  .navio-icon-grid {
-    grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
-    gap: 6px 5px;
-  }
-
-  .navio-capsule-grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 6px 7px;
-  }
-
-  .navio-capsule-grid.is-ops-capsule-grid {
-    grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
-    gap: 7px 8px;
-  }
-
-  .webpage-row {
-    min-height: 34px;
-    padding: 5px 10px;
-  }
-}
-
 @media (min-width: 1680px) {
   .navio-canvas {
-    max-width: min(94vw, 1560px);
-    padding: 24px 28px 72px;
-  }
-
-  .navio-sections.is-bento-grid {
-    gap: 16px 26px;
+    max-width: 1340px;
+    padding: 72px 36px 118px;
   }
 
   .navio-icon-grid {
-    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-    gap: 10px 8px;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 16px 12px;
   }
 
   .navio-capsule-grid {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 8px 9px;
+    grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+    gap: 12px;
   }
 
   .navio-capsule-grid.is-ops-capsule-grid {
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: 8px 10px;
+    grid-template-columns: repeat(auto-fill, minmax(242px, 1fr));
+    gap: 12px;
   }
 }
 
 @media (min-width: 2400px) {
   .navio-canvas {
-    max-width: min(92vw, 1820px);
-    padding: 30px 34px 80px;
+    max-width: 1520px;
+    padding: 86px 42px 128px;
   }
 
   .navio-icon-grid {
-    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-    gap: 12px 10px;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 18px 14px;
   }
 
   .navio-capsule-grid {
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: 9px 10px;
+    grid-template-columns: repeat(auto-fill, minmax(252px, 1fr));
+    gap: 14px;
   }
 
   .navio-capsule-grid.is-ops-capsule-grid {
-    grid-template-columns: repeat(auto-fill, minmax(182px, 1fr));
-    gap: 9px 11px;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
   }
 }
 
@@ -3390,7 +3130,8 @@ html {
     gap: 12px 6px;
   }
 
-  .navio-capsule-grid {
+  .navio-capsule-grid,
+  .navio-capsule-grid.is-ops-capsule-grid {
     grid-template-columns: 1fr;
     gap: 9px;
   }
