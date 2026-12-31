@@ -38,26 +38,6 @@ const customCardTint = computed(() => {
   return bg
 })
 
-const capsuleSubtitle = computed(() => {
-  if (props.iconTextInfoHideDescription)
-    return ''
-  const desc = props.itemInfo?.description?.trim()
-  if (desc)
-    return desc
-  const rawUrl = props.itemInfo?.url || props.itemInfo?.lanUrl || ''
-  if (!rawUrl)
-    return ''
-  try {
-    const normalized = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`
-    const parsed = new URL(normalized)
-    const host = parsed.hostname.replace(/^www\./i, '')
-    return parsed.port ? `${host}:${parsed.port}` : host
-  }
-  catch {
-    return ''
-  }
-})
-
 const titleColorStyle = computed(() => {
   if (!props.iconTextColor || props.iconTextColor.toLowerCase() === '#ffffff')
     return undefined
@@ -67,13 +47,13 @@ const titleColorStyle = computed(() => {
 
 <template>
   <div class="app-icon w-full group">
-    <!-- 长条胶囊模式：参考图同款紧凑液态玻璃胶囊 -->
+    <!-- 长条胶囊模式：仅展示图标与名称，简洁利落 -->
     <div
       v-if="effectiveStyle === PanelPanelConfigStyleEnum.info"
       class="app-icon-info lg-card"
     >
       <div class="app-icon-info-icon" :style="customCardTint ? { backgroundColor: customCardTint } : undefined">
-        <ItemIcon :item-icon="itemInfo?.icon" :fallback-text="itemInfo?.title" force-background="transparent" :size="36" />
+        <ItemIcon :item-icon="itemInfo?.icon" :fallback-text="itemInfo?.title" force-background="transparent" :size="34" />
       </div>
 
       <div class="app-icon-info-body">
@@ -82,14 +62,7 @@ const titleColorStyle = computed(() => {
             {{ itemInfo?.title }}
           </NEllipsis>
         </div>
-        <div v-if="capsuleSubtitle" class="app-icon-info-desc">
-          <NEllipsis :line-clamp="1">
-            {{ capsuleSubtitle }}
-          </NEllipsis>
-        </div>
       </div>
-
-      <span class="app-icon-info-dot" aria-hidden="true" />
     </div>
 
     <!-- 图标矩阵模式：统一暗玻方砖 / 晶透方砖 / 正圆玻璃 -->
@@ -120,14 +93,14 @@ const titleColorStyle = computed(() => {
 </template>
 
 <style scoped>
-/* ===== Capsule Pill Mode (Nexus-inspired Horizontal Glass Pill) ===== */
+/* ===== Capsule Pill Mode (Compact Icon + Title) ===== */
 .app-icon-info {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   width: 100%;
-  min-height: 54px;
-  padding: 8px 14px 8px 10px;
+  min-height: 48px;
+  padding: 6px 14px 6px 8px;
   border-radius: 999px;
 }
 
@@ -136,8 +109,8 @@ const titleColorStyle = computed(() => {
 }
 
 .app-icon-info-icon {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.08);
@@ -157,42 +130,16 @@ const titleColorStyle = computed(() => {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 1px;
+  align-items: center;
 }
 
 .app-icon-info-title {
   font-size: 13.5px;
   font-weight: var(--lg-font-weight-title);
-  line-height: 1.28;
+  line-height: 1.3;
   letter-spacing: 0.01em;
   color: var(--lg-ink-1);
   text-shadow: var(--lg-text-shadow);
-}
-
-.app-icon-info-desc {
-  font-size: 11.5px;
-  line-height: 1.3;
-  font-weight: 500;
-  color: var(--lg-ink-3);
-  text-shadow: var(--lg-text-shadow);
-  opacity: 0.92;
-}
-
-.app-icon-info-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  flex-shrink: 0;
-  background: rgba(110, 231, 183, 0.85);
-  box-shadow: 0 0 8px rgba(110, 231, 183, 0.55);
-  opacity: 0.72;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.app-icon-info:hover .app-icon-info-dot {
-  opacity: 1;
-  transform: scale(1.25);
 }
 
 /* ===== Small Icon Mode (Unified Squircle / Crystal / Circle) ===== */
@@ -262,8 +209,8 @@ const titleColorStyle = computed(() => {
   }
 
   .app-icon-info {
-    min-height: 56px;
-    padding: 9px 15px 9px 10px;
+    min-height: 50px;
+    padding: 7px 14px 7px 8px;
   }
 }
 
@@ -288,8 +235,8 @@ const titleColorStyle = computed(() => {
   }
 
   .app-icon-info {
-    min-height: 50px;
-    padding: 7px 12px 7px 9px;
+    min-height: 44px;
+    padding: 5px 12px 5px 7px;
   }
 }
 </style>

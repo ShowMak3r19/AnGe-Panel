@@ -171,18 +171,6 @@ const totalMatchedCount = computed<number | null>(() => {
   return filterItems.value.reduce((acc, g) => acc + (g.items?.length ?? 0), 0)
 })
 
-const totalVisibleModeItems = computed(() => {
-  const source = currentGroupType.value === 'website' ? primaryGroups.value : items.value
-  return source.reduce((acc, g) => acc + (g.items?.length ?? 0), 0)
-})
-
-const heroSummaryText = computed(() => {
-  if (currentGroupType.value === 'webpage')
-    return `网页收藏 · ${items.value.length} 组 · ${totalVisibleModeItems.value} 篇`
-  const extra = secondaryGroups.value.length > 0 ? ` · 另有 ${secondaryGroups.value.length} 组收纳在更多` : ''
-  return `${primaryGroups.value.length} 个主力分组 · ${totalVisibleModeItems.value} 项${extra}`
-})
-
 const showSearchBox = computed(() => {
   return panelState.panelConfig.searchBoxShow !== false || quickSearchRevealed.value
 })
@@ -1179,12 +1167,7 @@ onUnmounted(() => {
         <!-- 中央首屏焦点：时钟 + 搜索胶囊 + 分类快选胶囊条 -->
         <section class="navio-hero">
           <div v-if="panelState.panelConfig.topHeaderShow !== false" class="navio-hero-clock">
-            <Clock :hide-second="!panelState.panelConfig.clockShowSecond" hero>
-              <template #meta>
-                <span class="hero-meta-sep">•</span>
-                <span class="hero-meta-summary">{{ heroSummaryText }}</span>
-              </template>
-            </Clock>
+            <Clock :hide-second="!panelState.panelConfig.clockShowSecond" hero />
           </div>
 
           <div v-if="showSearchBox" class="navio-hero-search">
@@ -2192,15 +2175,6 @@ html {
   display: flex;
   flex-direction: column;
   align-items: center;
-}
-
-.hero-meta-sep {
-  opacity: 0.55;
-}
-
-.hero-meta-summary {
-  color: #a7f3d0;
-  font-weight: 600;
 }
 
 .navio-hero-search {
