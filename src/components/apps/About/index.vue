@@ -2,7 +2,7 @@
 import { NDivider } from 'naive-ui'
 import srcSvglogo from '@/assets/logo.svg'
 
-const versionName = '2.05'
+const versionName = '2.06'
 </script>
 
 <template>
@@ -18,7 +18,7 @@ const versionName = '2.05'
         v{{ versionName }}
       </div>
       <p class="about-tagline">
-        简洁、通透的自托管网站导航与网页收藏面板
+        简洁、通透的自托管本地服务、常用导航与网页收藏面板
       </p>
     </div>
 

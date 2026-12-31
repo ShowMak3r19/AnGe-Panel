@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
 import { NBackTop, NDropdown, NEllipsis, NModal, NSkeleton, NSpin, useDialog, useMessage } from 'naive-ui'
-import { computed, h, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { computed, h, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { AppIcon, AppStarter, EditItem } from './components'
+import navioLogoSvg from '@/assets/logo.svg'
 import { Clock, SearchBox } from '@/components/deskModule'
 import { SvgIcon, SvgIconOnline } from '@/components/common'
 import { deletes, edit, getListByGroupId, saveSort } from '@/api/panel/itemIcon'
@@ -54,6 +55,7 @@ function updateViewportWidth() {
 
 const editItemInfoShow = ref<boolean>(false)
 const editItemInfoData = ref<Panel.ItemInfo | null>(null)
+const editItemGroupType = ref<Panel.GroupType | undefined>()
 const windowShow = ref<boolean>(false)
 const windowSrc = ref<string>('')
 const windowTitle = ref<string>('')
@@ -78,11 +80,20 @@ const wallpaperList = ref<File.Info[]>([])
 
 const items = ref<ItemGroup[]>([])
 const filterItems = ref<ItemGroup[]>([])
-const currentGroupType = ref<'website' | 'webpage'>('website')
+const currentGroupType = ref<Panel.GroupType>('local')
 const currentSearchKeyword = ref('')
+const groupsCache = ref<Partial<Record<Panel.GroupType, ItemGroup[]>>>({})
+const GROUP_TYPE_ORDER: Panel.GroupType[] = ['local', 'website', 'webpage']
+const GROUP_TYPE_LABELS: Record<Panel.GroupType, string> = {
+  local: '本地服务',
+  website: '常用导航',
+  webpage: '网页收藏',
+}
+let crossSearchPreloading = false
 
-// 'all' = 全览流式展示主力分组；number = 聚焦展示单个分组（含从「更多」选中的旧分组）
-const selectedFilterByType = ref<Record<'website' | 'webpage', 'all' | number>>({
+// 'all' = 全览流式展示；number = 聚焦展示单个分组（含常用导航中从「更多」选中的旧分组）
+const selectedFilterByType = ref<Record<Panel.GroupType, 'all' | number>>({
+  local: 'all',
   website: 'all',
   webpage: 'all',
 })
@@ -259,8 +270,20 @@ function toggleGroupCollapsed(group: ItemGroup) {
   collapsedGroupIds.value[group.id] = !collapsedGroupIds.value[group.id]
 }
 
+function isWebpageGroup(group?: ItemGroup | null): boolean {
+  if (group?.groupType)
+    return group.groupType === 'webpage'
+  return currentGroupType.value === 'webpage'
+}
+
+function getGroupTypeBadge(group?: ItemGroup | null): string {
+  if (!isSearching.value || !group?.groupType || group.groupType === currentGroupType.value)
+    return ''
+  return GROUP_TYPE_LABELS[group.groupType] || ''
+}
+
 function isGroupSliced(group: ItemGroup): boolean {
-  if (isSearching.value || selectedFilter.value !== 'all' || currentGroupType.value !== 'website' || group.sortStatus)
+  if (isSearching.value || selectedFilter.value !== 'all' || isWebpageGroup(group) || group.sortStatus)
     return false
   const limit = getPreviewLimitForGroup(group)
   if (limit <= 0)
@@ -279,7 +302,7 @@ function getHiddenCount(group: ItemGroup): number {
 }
 
 function isGroupExpandable(group: ItemGroup): boolean {
-  if (isSearching.value || selectedFilter.value !== 'all' || currentGroupType.value !== 'website' || group.sortStatus)
+  if (isSearching.value || selectedFilter.value !== 'all' || isWebpageGroup(group) || group.sortStatus)
     return false
   const limit = getPreviewLimitForGroup(group)
   return limit > 0 && (group.items?.length ?? 0) > limit
@@ -409,6 +432,10 @@ function handlePickWallpaper(src: string) {
   ms.success('已切换壁纸皮肤')
 }
 
+function formatWallpaperName(name?: string) {
+  return String(name || '').replace(/\.(webp|png|jpe?g|gif)$/i, '')
+}
+
 function handleDockSearchClick() {
   quickSearchRevealed.value = true
   closeAllPopovers()
@@ -491,9 +518,13 @@ function handWindowIframeIdLoad() {
 }
 
 function getList() {
-  getGroupList<Common.ListResponse<ItemGroup[]>>(currentGroupType.value).then(({ code, data }) => {
+  const targetType = currentGroupType.value
+  getGroupList<Common.ListResponse<ItemGroup[]>>(targetType).then(({ code, data }) => {
     if (code === 0) {
-      const list = data.list || []
+      const list = (data.list || []).map(g => ({ ...g, groupType: g.groupType || targetType }))
+      groupsCache.value[targetType] = list
+      if (currentGroupType.value !== targetType)
+        return
       items.value = list
       if (typeof selectedFilter.value === 'number' && !list.some(g => g.id === selectedFilter.value))
         selectedFilter.value = 'all'
@@ -501,21 +532,55 @@ function getList() {
       for (let i = 0; i < list.length; i++) {
         const element = list[i]
         if (element.id)
-          updateItemIconGroupByNet(i, element.id)
+          updateItemIconGroupByNet(i, element.id, targetType)
       }
     }
     refreshFilteredView()
   })
 }
 
-function updateItemIconGroupByNet(itemIconGroupIndex: number, itemIconGroupId: number) {
+function updateItemIconGroupByNet(itemIconGroupIndex: number, itemIconGroupId: number, groupType: Panel.GroupType = currentGroupType.value) {
   getListByGroupId<Common.ListResponse<Panel.ItemInfo[]>>(itemIconGroupId).then((res) => {
-    if (res.code === 0 && items.value[itemIconGroupIndex]) {
-      items.value[itemIconGroupIndex].items = res.data.list
+    if (res.code === 0) {
+      const cached = groupsCache.value[groupType]
+      if (cached && cached[itemIconGroupIndex])
+        cached[itemIconGroupIndex].items = res.data.list
+      if (currentGroupType.value === groupType && items.value[itemIconGroupIndex])
+        items.value[itemIconGroupIndex].items = res.data.list
       if (currentSearchKeyword.value)
         itemFrontEndSearch(currentSearchKeyword.value)
     }
   })
+}
+
+async function preloadOtherGroupTypes() {
+  if (crossSearchPreloading)
+    return
+  const missing = GROUP_TYPE_ORDER.filter(gt => gt !== currentGroupType.value && !groupsCache.value[gt])
+  if (missing.length === 0)
+    return
+  crossSearchPreloading = true
+  try {
+    await Promise.all(missing.map(async (gt) => {
+      const res = await getGroupList<Common.ListResponse<ItemGroup[]>>(gt)
+      if (res.code !== 0)
+        return
+      const list = (res.data.list || []).map(g => ({ ...g, groupType: g.groupType || gt }))
+      groupsCache.value[gt] = list
+      await Promise.all(list.map(async (g) => {
+        if (!g.id)
+          return
+        const itemRes = await getListByGroupId<Common.ListResponse<Panel.ItemInfo[]>>(g.id)
+        if (itemRes.code === 0)
+          g.items = itemRes.data.list
+      }))
+    }))
+    if (currentSearchKeyword.value)
+      itemFrontEndSearch(currentSearchKeyword.value)
+  }
+  finally {
+    crossSearchPreloading = false
+  }
 }
 
 function handleRightMenuSelect(key: string | number) {
@@ -594,15 +659,28 @@ function sortWebpageItemsInGroup(group: ItemGroup) {
   })
 }
 
+function findGroupInAnyTier(groupId: number): { group: ItemGroup; groupType: Panel.GroupType } | null {
+  const cur = items.value.find(g => (g.id as number) === groupId)
+  if (cur)
+    return { group: cur, groupType: cur.groupType || currentGroupType.value }
+  for (const gt of GROUP_TYPE_ORDER) {
+    const list = groupsCache.value[gt]
+    const hit = list?.find(g => (g.id as number) === groupId)
+    if (hit)
+      return { group: hit, groupType: hit.groupType || gt }
+  }
+  return null
+}
+
 function updatePinnedLocal(itemId: number, groupId: number, pinned: boolean) {
-  const group = items.value.find(g => (g.id as number) === groupId)
-  if (!group?.items)
+  const found = findGroupInAnyTier(groupId)
+  if (!found?.group.items)
     return
-  const target = group.items.find(it => (it.id as number) === itemId)
+  const target = found.group.items.find(it => (it.id as number) === itemId)
   if (!target)
     return
   ;(target as any).pinned = pinned
-  sortWebpageItemsInGroup(group)
+  sortWebpageItemsInGroup(found.group)
 }
 
 function quickTogglePinWebpage(item: Panel.ItemInfo) {
@@ -706,11 +784,24 @@ function upsertItemLocal(saved: any) {
   const groupId = saved?.itemIconGroupId as number
   if (!groupId)
     return
-  const group = items.value.find(g => (g.id as number) === groupId)
-  if (!group)
+  const found = findGroupInAnyTier(groupId)
+  if (!found)
     return
+  const { group, groupType } = found
   if (!group.items)
     group.items = []
+
+  // 若跨分组迁移了条目，先从原所在分组移除
+  for (const gt of GROUP_TYPE_ORDER) {
+    const list = gt === currentGroupType.value ? items.value : (groupsCache.value[gt] || [])
+    for (const g of list) {
+      if ((g.id as number) === groupId || !g.items)
+        continue
+      const oldIdx = g.items.findIndex(it => (it.id as number) === (saved.id as number))
+      if (oldIdx >= 0)
+        g.items.splice(oldIdx, 1)
+    }
+  }
 
   const idx = group.items.findIndex(it => (it.id as number) === (saved.id as number))
   if (idx >= 0)
@@ -718,17 +809,17 @@ function upsertItemLocal(saved: any) {
   else
     group.items.unshift(saved)
 
-  if (currentGroupType.value === 'webpage')
+  if (groupType === 'webpage')
     sortWebpageItemsInGroup(group)
 }
 
 function removeItemLocal(itemId: number, groupId: number) {
-  const group = items.value.find(g => (g.id as number) === groupId)
-  if (!group?.items)
+  const found = findGroupInAnyTier(groupId)
+  if (!found?.group.items)
     return
-  const idx = group.items.findIndex(it => (it.id as number) === itemId)
+  const idx = found.group.items.findIndex(it => (it.id as number) === itemId)
   if (idx >= 0)
-    group.items.splice(idx, 1)
+    found.group.items.splice(idx, 1)
 }
 
 function refreshFilteredView() {
@@ -828,17 +919,29 @@ function itemFrontEndSearch(keyword?: string) {
   currentSearchKeyword.value = keyword ?? ''
   const q = currentSearchKeyword.value.trim().toLowerCase()
   if (q !== '' && panelState.panelConfig.searchBoxSearchIcon !== false) {
+    preloadOtherGroupTypes()
+    const orderedTypes: Panel.GroupType[] = [
+      currentGroupType.value,
+      ...GROUP_TYPE_ORDER.filter(gt => gt !== currentGroupType.value),
+    ]
     const filtered: ItemGroup[] = []
-    for (let i = 0; i < items.value.length; i++) {
-      const matched = items.value[i].items?.filter((item: Panel.ItemInfo) => {
-        return (
-          item.title.toLowerCase().includes(q)
-          || item.url.toLowerCase().includes(q)
-          || (item.description?.toLowerCase().includes(q) ?? false)
-        )
-      })
-      if (matched && matched.length > 0)
-        filtered.push({ ...items.value[i], items: matched, hoverStatus: false })
+    for (const gt of orderedTypes) {
+      const sourceGroups = gt === currentGroupType.value
+        ? items.value
+        : (groupsCache.value[gt] || [])
+      for (let i = 0; i < sourceGroups.length; i++) {
+        const group = sourceGroups[i]
+        const matched = group.items?.filter((item: Panel.ItemInfo) => {
+          return (
+            item.title.toLowerCase().includes(q)
+            || item.url.toLowerCase().includes(q)
+            || (item.lanUrl?.toLowerCase().includes(q) ?? false)
+            || (item.description?.toLowerCase().includes(q) ?? false)
+          )
+        })
+        if (matched && matched.length > 0)
+          filtered.push({ ...group, groupType: group.groupType || gt, items: matched, hoverStatus: false })
+      }
     }
     filterItems.value = filtered
   }
@@ -864,18 +967,30 @@ function handleSetSortStatus(itemGroup: ItemGroup | null, sortStatus: boolean) {
 
 function handleEditItem(item: Panel.ItemInfo) {
   editItemInfoData.value = item
+  const found = item.itemIconGroupId ? findGroupInAnyTier(item.itemIconGroupId) : null
+  editItemGroupType.value = found?.groupType || currentGroupType.value
   editItemInfoShow.value = true
   currentAddItenIconGroupId.value = undefined
 }
 
 function handleAddItem(itemIconGroupId?: number) {
   editItemInfoData.value = null
+  const found = itemIconGroupId ? findGroupInAnyTier(itemIconGroupId) : null
+  editItemGroupType.value = found?.groupType || currentGroupType.value
   editItemInfoShow.value = true
   if (itemIconGroupId)
     currentAddItenIconGroupId.value = itemIconGroupId
 }
 
-function handleSwitchGroupType(groupType: 'website' | 'webpage') {
+watch(settingModalShow, (open) => {
+  if (!open) {
+    groupsCache.value = {}
+    wallpaperLoaded.value = false
+    getList()
+  }
+})
+
+function handleSwitchGroupType(groupType: Panel.GroupType) {
   closeAllPopovers()
   if (currentGroupType.value === groupType) {
     selectedFilter.value = 'all'
@@ -884,6 +999,8 @@ function handleSwitchGroupType(groupType: 'website' | 'webpage') {
     return
   }
   currentGroupType.value = groupType
+  if (groupsCache.value[groupType])
+    items.value = groupsCache.value[groupType] || []
   getList()
   if (scrollContainerRef.value)
     scrollContainerRef.value.scrollTo({ top: 0, behavior: 'smooth' })
@@ -942,17 +1059,16 @@ onUnmounted(() => {
     <!-- 顶角悬浮微胶囊（左上品牌快切 / 右上轻工具，最大化露出 4K 壁纸） -->
     <!-- ================================================================ -->
     <header class="navio-corner-chrome">
-      <!-- 左上品牌微胶囊 -->
+      <!-- 左上品牌微胶囊（仅展示新图标 + 应用名） -->
       <div class="navio-corner-anchor" data-popover="brand">
         <button
           type="button"
           class="navio-brand-pill lg-bar"
           @click.stop="brandMenuShow = !brandMenuShow; moreMenuShow = false; skinPanelShow = false"
         >
-          <span class="navio-brand-dot" />
+          <img :src="navioLogoSvg" class="navio-brand-logo" alt="">
           <span class="navio-brand-name">{{ panelState.panelConfig.logoText || 'Navio' }}</span>
-          <span class="navio-brand-mode">{{ currentGroupType === 'website' ? '网站导航' : '网页收藏' }}</span>
-          <SvgIconOnline class="text-[14px] opacity-80" icon="solar:alt-arrow-down-linear" />
+          <SvgIconOnline class="text-[13px] opacity-75" icon="solar:alt-arrow-down-linear" />
         </button>
 
         <transition name="navio-pop">
@@ -960,11 +1076,20 @@ onUnmounted(() => {
             <button
               type="button"
               class="navio-menu-item"
+              :class="{ 'is-active': currentGroupType === 'local' }"
+              @click="handleSwitchGroupType('local')"
+            >
+              <SvgIconOnline class="text-[16px]" icon="solar:server-minimalistic-bold-duotone" />
+              <span>本地服务</span>
+            </button>
+            <button
+              type="button"
+              class="navio-menu-item"
               :class="{ 'is-active': currentGroupType === 'website' }"
               @click="handleSwitchGroupType('website')"
             >
-              <SvgIconOnline class="text-[16px]" icon="solar:widget-2-bold-duotone" />
-              <span>网站全览</span>
+              <SvgIconOnline class="text-[16px]" icon="solar:compass-bold-duotone" />
+              <span>常用导航</span>
             </button>
             <button
               type="button"
@@ -1146,7 +1271,7 @@ onUnmounted(() => {
                   @click="handlePickWallpaper(wall.src)"
                 >
                   <div class="skin-wall-img" :style="{ backgroundImage: `url(${wall.src})` }" />
-                  <span class="skin-wall-name">{{ wall.fileName }}</span>
+                  <span class="skin-wall-name">{{ formatWallpaperName(wall.fileName) }}</span>
                 </button>
               </div>
             </div>
@@ -1180,8 +1305,32 @@ onUnmounted(() => {
             class="navio-filter-strip"
             aria-label="分类快速筛选"
           >
-            <!-- 网站导航模式：全部 + 主力分组 + 更多折叠菜单 -->
-            <template v-if="currentGroupType === 'website'">
+            <!-- 本地服务模式：全部 + 各本地子分组直接展示 -->
+            <template v-if="currentGroupType === 'local'">
+              <button
+                type="button"
+                class="navio-filter-pill lg-bar"
+                :class="{ 'is-active': selectedFilter === 'all' }"
+                @click="handleSelectFilter('all')"
+              >
+                <span>全部</span>
+              </button>
+
+              <button
+                v-for="group in items"
+                :key="`local-pill-${group.id}`"
+                type="button"
+                class="navio-filter-pill lg-bar"
+                :class="{ 'is-active': selectedFilter === group.id }"
+                @click="handleSelectFilter(group.id as number)"
+              >
+                <span>{{ group.title }}</span>
+                <span v-if="group.items" class="navio-filter-count">{{ group.items.length }}</span>
+              </button>
+            </template>
+
+            <!-- 常用导航模式：全部 + 主力分组 + 更多折叠菜单 -->
+            <template v-else-if="currentGroupType === 'website'">
               <button
                 type="button"
                 class="navio-filter-pill lg-bar"
@@ -1324,6 +1473,9 @@ onUnmounted(() => {
                 <span v-if="itemGroup.items" class="navio-group-count">
                   {{ itemGroup.items.length }}
                 </span>
+                <span v-if="getGroupTypeBadge(itemGroup)" class="navio-group-type-tag">
+                  {{ getGroupTypeBadge(itemGroup) }}
+                </span>
                 <button
                   v-if="selectedFilter !== 'all' && !isSearching"
                   type="button"
@@ -1335,9 +1487,9 @@ onUnmounted(() => {
               </div>
 
               <div class="navio-group-controls">
-                <!-- 网站分组：每组独立的 图标 | 长条 切换 -->
+                <!-- 本地服务 / 常用导航分组：每组独立的 图标 | 长条 切换 -->
                 <div
-                  v-if="currentGroupType === 'website' && !itemGroup.sortStatus"
+                  v-if="!isWebpageGroup(itemGroup) && !itemGroup.sortStatus"
                   class="navio-view-switch lg-bar"
                 >
                   <button
@@ -1406,7 +1558,7 @@ onUnmounted(() => {
             <!-- 分组主体内容 -->
             <div v-if="!isGroupCollapsed(itemGroup.id)">
               <!-- 网页收藏分组 -->
-              <div v-if="currentGroupType === 'webpage'">
+              <div v-if="isWebpageGroup(itemGroup)">
                 <div v-if="itemGroup.items">
                   <VueDraggable
                     v-model="itemGroup.items"
@@ -1589,18 +1741,28 @@ onUnmounted(() => {
     </div>
 
     <!-- ================================================================ -->
-    <!-- 底部居中悬浮玻璃 Dock（一键切换 网站全览 / 网页收藏 / 搜索 / 换肤 / 材质 / 设置） -->
+    <!-- 底部居中悬浮玻璃 Dock（本地服务 / 常用导航 / 网页收藏 + 快捷工具） -->
     <!-- ================================================================ -->
     <div class="navio-dock-wrap">
       <nav class="navio-dock lg-bar" aria-label="快捷导航坞">
         <button
           type="button"
           class="dock-mode-btn"
+          :class="{ 'is-active': currentGroupType === 'local' }"
+          @click="handleSwitchGroupType('local')"
+        >
+          <SvgIconOnline class="text-[17px]" icon="solar:server-minimalistic-bold-duotone" />
+          <span class="dock-btn-label">本地服务</span>
+        </button>
+
+        <button
+          type="button"
+          class="dock-mode-btn"
           :class="{ 'is-active': currentGroupType === 'website' }"
           @click="handleSwitchGroupType('website')"
         >
-          <SvgIconOnline class="text-[17px]" icon="solar:home-2-bold-duotone" />
-          <span class="dock-btn-label">网站全览</span>
+          <SvgIconOnline class="text-[17px]" icon="solar:compass-bold-duotone" />
+          <span class="dock-btn-label">常用导航</span>
         </button>
 
         <button
@@ -1626,7 +1788,7 @@ onUnmounted(() => {
 
         <button
           type="button"
-          class="dock-icon-btn"
+          class="dock-icon-btn is-mobile-hide"
           :class="{ 'is-active': skinPanelShow }"
           data-popover="skin"
           title="壁纸皮肤与图标形态"
@@ -1647,7 +1809,7 @@ onUnmounted(() => {
 
         <button
           type="button"
-          class="dock-icon-btn"
+          class="dock-icon-btn is-mobile-hide"
           :title="authStore.visitMode === VisitMode.VISIT_MODE_LOGIN ? t('appLauncher.title') : $t('panelHome.goToLogin')"
           @click="handleOpenSettings"
         >
@@ -1696,7 +1858,7 @@ onUnmounted(() => {
       v-model:visible="editItemInfoShow"
       :item-info="editItemInfoData"
       :item-group-id="currentAddItenIconGroupId"
-      :group-type="currentGroupType"
+      :group-type="editItemGroupType || currentGroupType"
       @done="handleEditSuccess"
     />
 
@@ -1806,13 +1968,13 @@ html {
 
 .navio-brand-pill {
   height: 36px;
-  padding: 0 13px;
+  padding: 0 12px 0 10px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   color: var(--lg-ink-1);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   text-shadow: var(--lg-text-shadow);
   cursor: pointer;
@@ -1823,25 +1985,16 @@ html {
   border-color: var(--lg-border-hover);
 }
 
-.navio-brand-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #bae6fd, #a5b4fc);
-  box-shadow: 0 0 10px rgba(186, 230, 253, 0.8);
+.navio-brand-logo {
+  width: 20px;
+  height: 20px;
+  display: block;
   flex-shrink: 0;
+  filter: drop-shadow(0 2px 6px rgba(56, 189, 248, 0.34));
 }
 
 .navio-brand-name {
-  letter-spacing: 0.025em;
-}
-
-.navio-brand-mode {
-  font-size: 11.5px;
-  font-weight: 500;
-  opacity: 0.78;
-  padding-left: 6px;
-  border-left: 1px solid rgba(255, 255, 255, 0.24);
+  letter-spacing: 0.03em;
 }
 
 .navio-net-pill {
@@ -2321,6 +2474,20 @@ html {
   text-shadow: var(--lg-text-shadow);
 }
 
+.navio-group-type-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(125, 211, 252, 0.18);
+  border: 1px solid rgba(186, 230, 253, 0.34);
+  color: #e0f2fe;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
 .navio-back-all-btn {
   height: 24px;
   padding: 0 10px;
@@ -2791,10 +2958,6 @@ html {
     right: 12px;
   }
 
-  .navio-brand-mode {
-    display: none;
-  }
-
   .navio-canvas {
     padding: 58px 12px 96px;
   }
@@ -2832,9 +2995,29 @@ html {
     display: none;
   }
 
+  .dock-icon-btn.is-mobile-hide {
+    display: none;
+  }
+
+  .navio-dock {
+    gap: 2px;
+    padding: 4px 5px;
+  }
+
+  .dock-divider {
+    margin: 0 1px;
+  }
+
   .dock-mode-btn {
-    padding: 0 11px;
-    font-size: 12.5px;
+    padding: 0 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+
+  .dock-icon-btn {
+    min-width: 30px;
+    height: 34px;
+    padding: 0 6px;
   }
 }
 </style>

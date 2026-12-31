@@ -23,10 +23,14 @@ type getListRequest struct {
 
 func normalizeGroupType(groupType string) string {
 	groupType = strings.TrimSpace(strings.ToLower(groupType))
-	if groupType == "webpage" {
+	switch groupType {
+	case "local":
+		return "local"
+	case "webpage":
 		return "webpage"
+	default:
+		return "website"
 	}
-	return "website"
 }
 
 func (a *ItemIconGroup) Edit(c *gin.Context) {
@@ -125,10 +129,20 @@ func (a *ItemIconGroup) GetList(c *gin.Context) {
 
 				groups = append(groups, websiteGroup, webPageGroup)
 			} else {
+				defaultTitle := "常用导航"
+				defaultIcon := "material-symbols:language"
+				switch groupType {
+				case "local":
+					defaultTitle = "本地服务"
+					defaultIcon = "material-symbols:dns-outline-rounded"
+				case "webpage":
+					defaultTitle = "网页收藏"
+					defaultIcon = "material-symbols:web-asset"
+				}
 				defaultGroup := models.ItemIconGroup{
-					Title:     map[bool]string{true: "网页", false: "网站"}[groupType == "webpage"],
+					Title:     defaultTitle,
 					UserId:    userInfo.ID,
-					Icon:      map[bool]string{true: "material-symbols:web-asset", false: "material-symbols:language"}[groupType == "webpage"],
+					Icon:      defaultIcon,
 					Sort:      1,
 					GroupType: groupType,
 				}

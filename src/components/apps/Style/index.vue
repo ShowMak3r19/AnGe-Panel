@@ -94,6 +94,10 @@ function openWallpaperPicker() {
     loadWallpaperList()
 }
 
+function formatWallpaperName(name?: string) {
+  return String(name || '').replace(/\.(webp|png|jpe?g|gif)$/i, '')
+}
+
 function handlePickWallpaper(src: string) {
   panelState.panelConfig.backgroundImageSrc = src
   setUserConfig({ panel: panelState.panelConfig })
@@ -285,7 +289,7 @@ function resetPanelConfig() {
               <div class="wall-pick-card" @click="handlePickWallpaper(it.src)">
                 <div class="wall-pick-thumb" :style="{ background: `url(${it.src}) center / cover no-repeat` }" />
                 <div class="wall-pick-name">
-                  {{ it.fileName }}
+                  {{ formatWallpaperName(it.fileName) }}
                 </div>
               </div>
             </NGridItem>
@@ -361,7 +365,7 @@ function resetPanelConfig() {
             v-model:value="primaryGroupNamesText"
             size="small"
             type="text"
-            placeholder="APP, AI, PT, 其他工具"
+            placeholder="AI渠道, PT, 其他工具"
           />
         </div>
 

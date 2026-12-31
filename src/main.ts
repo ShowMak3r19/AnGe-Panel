@@ -7,7 +7,6 @@ import { setupRouter } from './router'
 import 'virtual:svg-icons-register' // svg图标注册
 import './styles/liquid-glass.css'
 import './styles/round-icons.css'
-import './styles/responsive-wallpaper.css'
 
 async function bootstrap() {
   const app = createApp(App)

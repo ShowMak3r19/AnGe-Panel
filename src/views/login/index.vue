@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { login } from '@/api'
 import { useAppStore, useAuthStore, usePanelState } from '@/store'
 import { SvgIcon } from '@/components/common'
+import navioLogoSvg from '@/assets/logo.svg'
 import { router } from '@/router'
 import { t } from '@/locales'
 import { languageOptions } from '@/utils/defaultData'
@@ -72,7 +73,7 @@ function handleChangeLanuage(value: Language) {
     <div class="navio-login-card lg-popover">
       <div class="navio-login-top">
         <div class="navio-login-badge">
-          <span class="navio-login-dot" />
+          <img :src="navioLogoSvg" class="navio-login-logo" alt="">
           <span>Navio</span>
         </div>
         <div class="navio-login-lang">
@@ -200,11 +201,12 @@ function handleChangeLanuage(value: Language) {
   color: #ffffff;
 }
 
-.navio-login-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #c7d2fe, #a5f3fc);
+.navio-login-logo {
+  width: 17px;
+  height: 17px;
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 6px rgba(56, 189, 248, 0.35));
 }
 
 .navio-login-lang {

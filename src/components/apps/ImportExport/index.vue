@@ -60,21 +60,26 @@ async function importIcons(): Promise<string | null> {
       })
       if (tempRes.code === 0 && tempRes.data?.id)
         tempGroupId = tempRes.data.id as number
-    } catch (e) {
+    }
+    catch (e) {
       // ignore
     }
 
     // 有些后端实现对“批量/顺序删除”可能存在偶发漏删（尤其是最后一个分组）。
     // 这里做 3 轮兜底：每轮都重新拉取当前 group 列表并删除，直到为空或达到上限。
     async function deleteAllGroupsOnce() {
-      // 获取网站导航数据
+      // 获取三大分类分组数据
+      const { code: code0, data: data0 } = await getGroupList<Common.ListResponse<ItemGroup[]>>('local')
       const { code: code1, data: data1 } = await getGroupList<Common.ListResponse<ItemGroup[]>>('website')
-      // 获取网页收藏数据
       const { code: code2, data: data2 } = await getGroupList<Common.ListResponse<ItemGroup[]>>('webpage')
 
       const allExistingGroups: ItemGroup[] = []
-      if (code1 === 0 && data1?.list) allExistingGroups.push(...data1.list)
-      if (code2 === 0 && data2?.list) allExistingGroups.push(...data2.list)
+      if (code0 === 0 && data0?.list)
+        allExistingGroups.push(...data0.list)
+      if (code1 === 0 && data1?.list)
+        allExistingGroups.push(...data1.list)
+      if (code2 === 0 && data2?.list)
+        allExistingGroups.push(...data2.list)
 
       const groupIds = allExistingGroups
         // 不删除临时占位分组
@@ -92,18 +97,16 @@ async function importIcons(): Promise<string | null> {
           const iconIds = iconRes.data.list
             .map(i => Number(i.id))
             .filter(id => Number.isFinite(id) && id > 0)
-          if (iconIds.length > 0) {
+          if (iconIds.length > 0)
             await deleteIcons(iconIds)
-          }
         }
       }
 
       // 删除所有分组（逐个删除，避免后端对批量 ids 有限制）
       for (const gid of groupIds) {
         const res: any = await deleteGroups([gid])
-        if (res?.code !== 0) {
+        if (res?.code !== 0)
           console.error('delete group failed', gid, res?.msg)
-        }
       }
 
       return groupIds.length
@@ -188,18 +191,20 @@ async function importIcons(): Promise<string | null> {
 async function exportIcons(): Promise<IconGroup[]> {
   const iconGroups: IconGroup[] = []
 
-  // 获取网站导航数据
+  // 获取本地服务 / 常用导航 / 网页收藏数据
+  const { code: code0, data: data0 } = await getGroupList<Common.ListResponse<ItemGroup[]>>('local')
   const { code: code1, data: data1 } = await getGroupList<Common.ListResponse<ItemGroup[]>>('website')
-  // 获取网页收藏数据
   const { code: code2, data: data2 } = await getGroupList<Common.ListResponse<ItemGroup[]>>('webpage')
 
   const allGroups = []
-  if (code1 === 0 && data1?.list) {
+  if (code0 === 0 && data0?.list)
+    allGroups.push(...data0.list.map(g => ({ ...g, groupType: 'local' as const })))
+
+  if (code1 === 0 && data1?.list)
     allGroups.push(...data1.list.map(g => ({ ...g, groupType: 'website' as const })))
-  }
-  if (code2 === 0 && data2?.list) {
+
+  if (code2 === 0 && data2?.list)
     allGroups.push(...data2.list.map(g => ({ ...g, groupType: 'webpage' as const })))
-  }
 
   if (allGroups.length > 0) {
     // 使用 Promise.all 等待所有异步操作完成

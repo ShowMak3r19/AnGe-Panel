@@ -7,7 +7,7 @@ export function edit<T>(req: Panel.ItemIconGroup) {
   })
 }
 
-export function getList<T>(groupType?: 'website' | 'webpage') {
+export function getList<T>(groupType?: Panel.GroupType) {
   return post<T>({
     url: '/panel/itemIconGroup/getList',
     data: groupType ? { groupType } : {},

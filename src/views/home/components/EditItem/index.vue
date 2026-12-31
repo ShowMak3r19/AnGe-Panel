@@ -11,7 +11,7 @@ interface Props {
   visible: boolean
   itemInfo: Panel.Info | null
   itemGroupId?: number
-  groupType?: 'website' | 'webpage'
+  groupType?: Panel.GroupType
 }
 
 const props = defineProps<Props>()
@@ -84,13 +84,19 @@ const show = computed({
   },
 })
 
-const currentGroupType = computed(() => props.groupType || 'website')
+const currentGroupType = computed<Panel.GroupType>(() => props.groupType || 'local')
 
 const titleMaxLength = computed(() => (currentGroupType.value === 'webpage' ? 100 : 20))
 
 const modalTitle = computed(() => (props.itemInfo ? t('iconItem.edit') : t('iconItem.add')))
 
-const currentGroupTypeText = computed(() => (currentGroupType.value === 'webpage' ? '网页' : '网站'))
+const currentGroupTypeText = computed(() => {
+  if (currentGroupType.value === 'local')
+    return '本地服务'
+  if (currentGroupType.value === 'webpage')
+    return '网页收藏'
+  return '常用导航'
+})
 
 async function editApi() {
   submitLoading.value = true
@@ -123,7 +129,7 @@ const handleValidateButtonClick = (e: MouseEvent) => {
 async function getIconByUrl(url: string, loadingIndex: number) {
   getIconLoading.value[loadingIndex] = true
   try {
-    const { code, data } = await getSiteFavicon<{ iconUrl: string, pageTitle?: string }>(url)
+    const { code, data } = await getSiteFavicon<{ iconUrl: string; pageTitle?: string }>(url)
     if (code === 0) {
       model.value.icon = {
         itemType: 2,
@@ -148,7 +154,7 @@ async function getTitleByUrl(url: string) {
     return
   getIconLoading.value[0] = true
   try {
-    const { code, data } = await getSiteFavicon<{ iconUrl?: string, pageTitle?: string }>(url)
+    const { code, data } = await getSiteFavicon<{ iconUrl?: string; pageTitle?: string }>(url)
     if (code === 0) {
       if (data.pageTitle) {
         model.value.title = data.pageTitle
@@ -226,13 +232,13 @@ function getGroupListOptions() {
         <NFormItem path="url" :label="$t('iconItem.url')">
           <!-- <NSelect :style="{ width: '100px' }" :options="urlProtocolOptions" /> -->
           <NInputGroup>
-            <NInput v-model:value="model.url" type="text" clearable :maxlength="1000" placeholder="http(s)://" @blur="() => { if(!model.title && model.url) getTitleByUrl(model.url) }" />
+            <NInput v-model:value="model.url" type="text" clearable :maxlength="1000" placeholder="http(s)://" @blur="() => { if (!model.title && model.url) getTitleByUrl(model.url) }" />
             <NButton :disabled="!model.url" :loading="getIconLoading[0]" @click="getIconByUrl(model.url, 0)">
               {{ $t('iconItem.getIcon') }}
             </NButton>
           </NInputGroup>
         </NFormItem>
-        
+
         <NFormItem path="title" :label="$t('common.title')">
           <NInputGroup>
             <NInput v-model:value="model.title" type="text" show-count clearable :maxlength="titleMaxLength" />

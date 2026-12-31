@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import type { FormInst, FormRules } from 'naive-ui'
-import { NButton, NCard, NForm, NFormItem, NInput, NTabPane, NTabs, useDialog, useMessage } from 'naive-ui'
+import { NButton, NCard, NForm, NFormItem, NInput, NSelect, NTabPane, NTabs, useDialog, useMessage } from 'naive-ui'
 import { VueDraggable } from 'vue-draggable-plus'
 import { deletes, edit, getList, saveSort } from '@/api/panel/itemIconGroup'
 import { RoundCardModal, SvgIcon } from '@/components/common'
@@ -19,11 +19,17 @@ const ms = useMessage()
 const dialog = useDialog()
 const sortStatus = ref(false)
 
+const groupTypeOptions: Array<{ label: string; value: Panel.GroupType }> = [
+  { label: '本地服务', value: 'local' },
+  { label: '常用导航', value: 'website' },
+  { label: '网页收藏', value: 'webpage' },
+]
+
 const defaultMNodal = {
   title: '',
   icon: 'material-symbols:folder-outline',
   sort: 9999,
-  groupType: 'website' as 'website' | 'webpage',
+  groupType: 'local' as Panel.GroupType,
 }
 
 const editModalArg = ref<EditModalArg>({
@@ -42,7 +48,7 @@ const editModalArg = ref<EditModalArg>({
 })
 
 const groups = ref<Panel.ItemIconGroup[]>([])
-const currentGroupType = ref<'website' | 'webpage'>('website')
+const currentGroupType = ref<Panel.GroupType>('local')
 
 function handleAddGroup() {
   editModalArg.value.show = !editModalArg.value.show
@@ -55,11 +61,14 @@ function handleAddGroup() {
 
 function handleEditGroup(groupInfo: Panel.ItemIconGroup) {
   editModalArg.value.show = true
-  editModalArg.value.model = groupInfo
+  editModalArg.value.model = {
+    ...groupInfo,
+    groupType: groupInfo.groupType || currentGroupType.value,
+  }
   editModalArg.value.editStatus = 2
 }
 
-function handleSwitchGroupType(groupType: 'website' | 'webpage') {
+function handleSwitchGroupType(groupType: Panel.GroupType) {
   currentGroupType.value = groupType
   refreshList()
 }
@@ -146,9 +155,10 @@ onMounted(() => {
           size="small"
           type="segment"
           :value="currentGroupType"
-          @update:value="(v: 'website' | 'webpage') => handleSwitchGroupType(v)"
+          @update:value="(v: Panel.GroupType) => handleSwitchGroupType(v)"
         >
-          <NTabPane name="website" tab="网站导航" />
+          <NTabPane name="local" tab="本地服务" />
+          <NTabPane name="website" tab="常用导航" />
           <NTabPane name="webpage" tab="网页收藏" />
         </NTabs>
       </div>
@@ -211,6 +221,10 @@ onMounted(() => {
       <NForm ref="formRef" :model="editModalArg.model" :rules="editModalArg.rules">
         <NFormItem path="title" :label="$t('apps.itemGroupManage.groupName')">
           <NInput v-model:value="editModalArg.model.title" type="text" :maxlength="20" show-count />
+        </NFormItem>
+
+        <NFormItem path="groupType" label="所属分类">
+          <NSelect v-model:value="editModalArg.model.groupType" :options="groupTypeOptions" />
         </NFormItem>
 
         <!-- <NFormItem path="name" label="昵称">

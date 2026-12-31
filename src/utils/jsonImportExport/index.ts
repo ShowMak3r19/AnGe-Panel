@@ -45,7 +45,7 @@ export interface Icon {
 export interface IconGroup {
   title: string
   sort: number
-  groupType?: 'website' | 'webpage'
+  groupType?: Panel.GroupType
   children: Icon[]
 }
 

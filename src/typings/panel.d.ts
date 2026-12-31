@@ -16,11 +16,13 @@ declare namespace Panel {
         itemIconGroupId ?:number
     }
 
+    type GroupType = 'local' | 'website' | 'webpage'
+
     interface ItemIconGroup extends Common.InfoBase {
         icon?: string
         title?: string
         sort?:number
-        groupType?: 'website' | 'webpage'
+        groupType?: GroupType
     }
 
     interface ItemIcon {

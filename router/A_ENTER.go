@@ -34,6 +34,8 @@ func InitRouters(addr string) error {
 		router.Static("/custom", webPath+"/custom")
 		router.StaticFile("/favicon.ico", webPath+"/favicon.ico")
 		router.StaticFile("/favicon.svg", webPath+"/favicon.svg")
+		router.StaticFile("/favicon-black.svg", webPath+"/favicon-black.svg")
+		router.StaticFile("/logo.png", webPath+"/logo.png")
 	}
 
 	// 上传的文件
@@ -53,6 +55,8 @@ func webNoCache() gin.HandlerFunc {
 			path == "/service-worker.js" ||
 			path == "/favicon.ico" ||
 			path == "/favicon.svg" ||
+			path == "/favicon-black.svg" ||
+			path == "/logo.png" ||
 			strings.HasPrefix(path, "/assets/") ||
 			strings.HasPrefix(path, "/custom/") {
 			c.Header("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0")

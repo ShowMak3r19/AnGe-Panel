@@ -1,10 +1,10 @@
 import { ss } from '@/utils/storage'
 import { PanelPanelConfigStyleEnum, PanelStateNetworkModeEnum } from '@/enums'
-import defaultBackground from '@/assets/defaultBackground.webp'
 
 const LOCAL_NAME = 'panelStorage'
 export const DEFAULT_LOGO_TEXT = 'Navio'
-export const DEFAULT_PRIMARY_GROUP_NAMES = ['APP', 'AI', 'PT', '其他工具']
+export const DEFAULT_BACKGROUND_SRC = '/uploads/wallpapers/skin-xiaotian-v1.webp'
+export const DEFAULT_PRIMARY_GROUP_NAMES = ['AI渠道', 'PT', '其他工具']
 
 export interface GlassPresetOption {
   key: Panel.GlassPreset
@@ -35,7 +35,7 @@ const defaultFooterHtml = ''
 
 export function defaultStatePanelConfig(): Panel.panelConfig {
   return {
-    backgroundImageSrc: defaultBackground,
+    backgroundImageSrc: DEFAULT_BACKGROUND_SRC,
     backgroundBlur: 0,
     backgroundMaskNumber: 0,
     iconStyle: PanelPanelConfigStyleEnum.icon,
@@ -89,6 +89,10 @@ export function normalizePanelConfig(config?: Panel.panelConfig): Panel.panelCon
 
   if (!panelConfig.logoText)
     panelConfig.logoText = DEFAULT_LOGO_TEXT
+
+  const bg = String(panelConfig.backgroundImageSrc || '').trim()
+  if (!bg || bg.includes('defaultBackground') || bg.includes('glass-mist-') || bg.includes('glass-night-'))
+    panelConfig.backgroundImageSrc = DEFAULT_BACKGROUND_SRC
 
   if (!panelConfig.glassPreset || !(panelConfig.glassPreset in GLASS_PRESETS))
     panelConfig.glassPreset = defaults.glassPreset
