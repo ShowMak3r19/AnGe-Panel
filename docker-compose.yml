@@ -4,6 +4,8 @@ services:
     container_name: ange-panel
     volumes:
       - ./data:/data
+      # Read-only Docker socket for local service CPU/RAM telemetry in Navio
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     ports:
       - "3005:3005"
     restart: unless-stopped

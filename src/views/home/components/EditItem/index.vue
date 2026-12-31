@@ -5,6 +5,7 @@ import { NButton, NForm, NFormItem, NInput, NInputGroup, NModal, NSelect, useMes
 import IconEditor from './IconEditor.vue'
 import { edit, getSiteFavicon } from '@/api/panel/itemIcon'
 import { getList as getGroupList } from '@/api/panel/itemIconGroup'
+import { getDockerContainers } from '@/api/panel/localOps'
 import { t } from '@/locales'
 
 interface Props {
@@ -23,6 +24,9 @@ const itemIconGroupOptions = ref<{
   label: string
   value: number
 }[]>([])
+const dockerContainerOptions = ref<Panel.DockerContainerOption[]>([])
+const dockerContainersLoading = ref(false)
+const dockerAvailable = ref(false)
 
 const restoreDefault: Panel.Info = {
   icon: null,
@@ -30,6 +34,7 @@ const restoreDefault: Panel.Info = {
   url: '',
   lanUrl: '',
   description: '',
+  monitorTarget: '',
   openMethod: 2,
 }
 
@@ -97,6 +102,50 @@ const currentGroupTypeText = computed(() => {
     return '网页收藏'
   return '常用导航'
 })
+
+const monitorTargetOptions = computed(() => {
+  const base: Array<{ label: string; value: string }> = [
+    { label: '自动匹配（端口/容器名，未命中走 TCP 探活）', value: '' },
+    { label: '仅 TCP 在线探活（不绑定容器）', value: 'tcp' },
+    { label: '关闭该条目运维展示', value: 'none' },
+  ]
+  for (const ct of dockerContainerOptions.value) {
+    const stateTag = ct.state === 'running' ? '运行中' : '已停止'
+    const portTag = (ct.ports && ct.ports.length > 0) ? ` · :${ct.ports[0]}` : ''
+    base.push({
+      label: `容器 · ${ct.name}（${stateTag}${portTag}）`,
+      value: `docker:${ct.name}`,
+    })
+  }
+  const currentVal = (model.value.monitorTarget || '').trim()
+  if (currentVal && !base.some(opt => opt.value === currentVal)) {
+    base.push({
+      label: `当前绑定 · ${currentVal}`,
+      value: currentVal,
+    })
+  }
+  return base
+})
+
+async function loadDockerContainers() {
+  if (currentGroupType.value !== 'local')
+    return
+  dockerContainersLoading.value = true
+  try {
+    const res = await getDockerContainers<Panel.DockerContainersResponse>()
+    if (res.code === 0 && res.data) {
+      dockerAvailable.value = Boolean(res.data.dockerAvailable)
+      dockerContainerOptions.value = res.data.list || []
+    }
+  }
+  catch {
+    dockerAvailable.value = false
+    dockerContainerOptions.value = []
+  }
+  finally {
+    dockerContainersLoading.value = false
+  }
+}
 
 async function editApi() {
   submitLoading.value = true
@@ -178,9 +227,11 @@ async function getTitleByUrl(url: string) {
 
 watch(() => props.visible, (newValue) => {
   if (newValue === true) {
-    model.value = props.itemInfo ? { ...props.itemInfo } : { ...restoreDefault }
+    model.value = props.itemInfo ? { ...restoreDefault, ...props.itemInfo } : { ...restoreDefault }
     if (props.itemGroupId)
       model.value.itemIconGroupId = props.itemGroupId
+    if (currentGroupType.value === 'local')
+      loadDockerContainers()
   }
 
   getGroupListOptions()
@@ -261,6 +312,16 @@ function getGroupListOptions() {
         </NFormItem>
         <NFormItem path="description" :label="$t('common.description')">
           <NInput v-model:value="model.description" type="text" show-count :maxlength="100" />
+        </NFormItem>
+        <NFormItem v-if="currentGroupType === 'local'" path="monitorTarget" label="运维监控">
+          <NSelect
+            v-model:value="model.monitorTarget"
+            :options="monitorTargetOptions"
+            :loading="dockerContainersLoading"
+            filterable
+            tag
+            placeholder="默认自动匹配容器或 TCP 探活"
+          />
         </NFormItem>
         <NFormItem path="openMethod" :label="$t('iconItem.openMethod')">
           <NSelect v-model:value="model.openMethod" :options="options" />

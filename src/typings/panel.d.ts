@@ -10,6 +10,7 @@ declare namespace Panel {
         url: string
         sort?: number
         pinned?: boolean
+        monitorTarget?: string
         lanUrl?: string
         description?: string
         openMethod: number
@@ -44,6 +45,53 @@ declare namespace Panel {
     type WebpageLayout = 'single' | 'double'
     type IconShape = 'squircle' | 'crystal' | 'circle'
     type GroupViewStyle = 'icon' | 'capsule'
+
+    interface LocalOpsMetric {
+        kind: 'docker' | 'tcp'
+        containerName?: string
+        image?: string
+        state: 'running' | 'stopped' | 'restarting' | 'missing' | 'online' | 'offline'
+        statusText?: string
+        online: boolean
+        cpuPercent?: number
+        cpuText?: string
+        cpuLevel?: 'ok' | 'warn' | 'hot'
+        memBytes?: number
+        memLimitBytes?: number
+        memPercent?: number
+        memText?: string
+        memDetail?: string
+        memLevel?: 'ok' | 'warn' | 'hot'
+        netRxBps?: number
+        netTxBps?: number
+        netText?: string
+        latencyMs?: number
+        latencyText?: string
+        target?: string
+        matchedBy?: 'manual' | 'port' | 'name' | 'tcp'
+    }
+
+    interface LocalOpsMetricsResponse {
+        metrics: Record<string, LocalOpsMetric>
+        dockerAvailable: boolean
+        warmingUp: boolean
+        refreshSeconds: number
+        updatedAt: number
+    }
+
+    interface DockerContainerOption {
+        name: string
+        state: string
+        status: string
+        image: string
+        networkMode: string
+        ports: number[]
+    }
+
+    interface DockerContainersResponse {
+        dockerAvailable: boolean
+        list: DockerContainerOption[]
+    }
 
     interface panelConfig{
         backgroundImageSrc?:string
@@ -80,6 +128,7 @@ declare namespace Panel {
         glassBlur?: number
         groupTrayShow?: boolean
         webpageLayout?: WebpageLayout
+        localOpsMonitorShow?: boolean
 
         // Flowing overview & smart group folding
         groupViewStyles?: Record<string, GroupViewStyle>

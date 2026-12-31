@@ -68,6 +68,7 @@ export function defaultStatePanelConfig(): Panel.panelConfig {
     glassBlur: GLASS_PRESETS.crystal.blur,
     groupTrayShow: false,
     webpageLayout: 'double',
+    localOpsMonitorShow: true,
 
     // Flowing overview & smart group folding
     groupViewStyles: {},
@@ -109,6 +110,9 @@ export function normalizePanelConfig(config?: Panel.panelConfig): Panel.panelCon
 
   if (typeof panelConfig.groupTrayShow !== 'boolean')
     panelConfig.groupTrayShow = false
+
+  if (typeof panelConfig.localOpsMonitorShow !== 'boolean')
+    panelConfig.localOpsMonitorShow = true
 
   if (panelConfig.webpageLayout !== 'single' && panelConfig.webpageLayout !== 'double')
     panelConfig.webpageLayout = 'double'

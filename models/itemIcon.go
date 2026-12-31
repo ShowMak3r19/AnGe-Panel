@@ -17,6 +17,7 @@ type ItemIcon struct {
 	OpenMethod      int                       `gorm:"type:tinyint(1)" json:"openMethod"`
 	Sort            int                       `gorm:"type:int(11)" json:"sort"`
 	Pinned          bool                      `gorm:"type:tinyint(1);default:0" json:"pinned"`
+	MonitorTarget   string                    `gorm:"type:varchar(200)" json:"monitorTarget"`
 	ItemIconGroupId int                       `json:"itemIconGroupId"`
 	UserId          uint                      `json:"userId"`
 	User            User                      `json:"user"`

@@ -18,6 +18,12 @@ func getDefaultConfig() map[string]map[string]string {
 		"sqlite": {
 			"file_path": "./database/database.db",
 		},
+		"monitor": {
+			"docker_host":         "unix:///var/run/docker.sock",
+			"refresh_seconds":     "8",
+			"tcp_probe_timeout_ms": "1200",
+			"nas_host":            "",
+		},
 	}
 
 }

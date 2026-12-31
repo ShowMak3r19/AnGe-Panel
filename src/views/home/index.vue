@@ -8,6 +8,7 @@ import { Clock, SearchBox } from '@/components/deskModule'
 import { SvgIcon, SvgIconOnline } from '@/components/common'
 import { deletes, edit, getListByGroupId, saveSort } from '@/api/panel/itemIcon'
 import { getList as getGroupList } from '@/api/panel/itemIconGroup'
+import { getLocalOpsMetrics } from '@/api/panel/localOps'
 import { set as setUserConfig } from '@/api/panel/userConfig'
 import { getList as getFileList } from '@/api/system/file'
 
@@ -219,6 +220,96 @@ const isWebpageDoubleCol = computed(() => {
 })
 
 const showGroupTray = computed(() => panelState.panelConfig.groupTrayShow === true)
+const showLocalOps = computed(() => panelState.panelConfig.localOpsMonitorShow !== false)
+
+const localOpsMetrics = ref<Record<string, Panel.LocalOpsMetric>>({})
+let opsPollTimer: ReturnType<typeof setInterval> | null = null
+let opsWarmupTimer: ReturnType<typeof setTimeout> | null = null
+let opsPollIntervalMs = 8000
+let opsFetching = false
+
+function isGroupShowingOps(group: ItemGroup): boolean {
+  if (!showLocalOps.value || group.sortStatus)
+    return false
+  const gt = group.groupType || currentGroupType.value
+  return gt === 'local' && getGroupViewStyle(group.id) === 'capsule'
+}
+
+const shouldPollLocalOps = computed(() => {
+  if (!showLocalOps.value)
+    return false
+  return visibleGroups.value.some(g => isGroupShowingOps(g))
+})
+
+function stopLocalOpsPolling() {
+  if (opsPollTimer) {
+    clearInterval(opsPollTimer)
+    opsPollTimer = null
+  }
+  if (opsWarmupTimer) {
+    clearTimeout(opsWarmupTimer)
+    opsWarmupTimer = null
+  }
+}
+
+async function fetchLocalOpsMetrics(force = false) {
+  if (opsFetching)
+    return
+  if (!force && typeof document !== 'undefined' && document.hidden)
+    return
+  if (!shouldPollLocalOps.value)
+    return
+
+  opsFetching = true
+  try {
+    const res = await getLocalOpsMetrics<Panel.LocalOpsMetricsResponse>()
+    if (res.code === 0 && res.data) {
+      localOpsMetrics.value = res.data.metrics || {}
+      const nextMs = Math.max(3000, Math.min(120000, (res.data.refreshSeconds || 8) * 1000))
+      if (nextMs !== opsPollIntervalMs) {
+        opsPollIntervalMs = nextMs
+        if (opsPollTimer) {
+          clearInterval(opsPollTimer)
+          opsPollTimer = setInterval(() => {
+            fetchLocalOpsMetrics()
+          }, opsPollIntervalMs)
+        }
+      }
+      if (res.data.warmingUp && !opsWarmupTimer) {
+        opsWarmupTimer = setTimeout(() => {
+          opsWarmupTimer = null
+          fetchLocalOpsMetrics(true)
+        }, 1800)
+      }
+    }
+  }
+  catch {
+    // 非 NAS / 离线环境下静默保持原样
+  }
+  finally {
+    opsFetching = false
+  }
+}
+
+function startLocalOpsPolling() {
+  stopLocalOpsPolling()
+  fetchLocalOpsMetrics(true)
+  opsPollTimer = setInterval(() => {
+    fetchLocalOpsMetrics()
+  }, opsPollIntervalMs)
+}
+
+function handleVisibilityChange() {
+  if (typeof document !== 'undefined' && !document.hidden && shouldPollLocalOps.value)
+    fetchLocalOpsMetrics(true)
+}
+
+watch(shouldPollLocalOps, (active) => {
+  if (active)
+    startLocalOpsPolling()
+  else
+    stopLocalOpsPolling()
+}, { immediate: true })
 
 const iconShapeOptions: Array<{ key: Panel.IconShape; label: string }> = [
   { key: 'circle', label: '无框圆形' },
@@ -547,6 +638,11 @@ function handleSetIconShape(shape: Panel.IconShape) {
 
 function handleToggleGroupTray() {
   panelState.panelConfig.groupTrayShow = !panelState.panelConfig.groupTrayShow
+  persistQuickPanelSetting()
+}
+
+function handleToggleLocalOpsMonitor() {
+  panelState.panelConfig.localOpsMonitorShow = panelState.panelConfig.localOpsMonitorShow === false
   persistQuickPanelSetting()
 }
 
@@ -997,6 +1093,8 @@ function refreshFilteredView() {
 function handleEditSuccess(item: Panel.ItemInfo) {
   upsertItemLocal(item as any)
   refreshFilteredView()
+  if (shouldPollLocalOps.value)
+    fetchLocalOpsMetrics(true)
 }
 
 function handleChangeNetwork(mode: PanelStateNetworkModeEnum) {
@@ -1184,6 +1282,7 @@ onMounted(() => {
   window.addEventListener('resize', updateViewportWidth)
   document.addEventListener('click', handleGlobalClick)
   document.addEventListener('keydown', handleGlobalKeydown)
+  document.addEventListener('visibilitychange', handleVisibilityChange)
 
   updateLocalUserInfo()
   getList()
@@ -1194,9 +1293,11 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  stopLocalOpsPolling()
   window.removeEventListener('resize', updateViewportWidth)
   document.removeEventListener('click', handleGlobalClick)
   document.removeEventListener('keydown', handleGlobalKeydown)
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
 })
 </script>
 
@@ -1406,6 +1507,15 @@ onUnmounted(() => {
               >
                 <span>收纳旧分组</span>
                 <span>{{ panelState.panelConfig.collapseSecondaryGroups !== false ? '开' : '关' }}</span>
+              </button>
+              <button
+                type="button"
+                class="skin-toggle-chip is-full-span"
+                :class="{ 'is-active': showLocalOps }"
+                @click="handleToggleLocalOpsMonitor"
+              >
+                <span>本地服务运维微槽</span>
+                <span>{{ showLocalOps ? '开' : '关' }}</span>
               </button>
             </div>
 
@@ -1863,12 +1973,15 @@ onUnmounted(() => {
                 <!-- 常规浏览态 -->
                 <div
                   v-else
-                  :class="getGroupViewStyle(itemGroup.id) === 'capsule' ? 'navio-capsule-grid' : 'navio-icon-grid'"
+                  :class="[
+                    getGroupViewStyle(itemGroup.id) === 'capsule' ? 'navio-capsule-grid' : 'navio-icon-grid',
+                    isGroupShowingOps(itemGroup) ? 'is-ops-capsule-grid' : '',
+                  ]"
                 >
                   <div
                     v-for="(item, index) in getDisplayItems(itemGroup)"
                     :key="item.id ?? index"
-                    :title="item.description || item.title"
+                    :title="isGroupShowingOps(itemGroup) && item.id && localOpsMetrics[String(item.id)] ? undefined : (item.description || item.title)"
                     @contextmenu="(e) => handleContextMenu(e, itemGroup, item)"
                   >
                     <AppIcon
@@ -1880,6 +1993,8 @@ onUnmounted(() => {
                       :icon-text-icon-hide-title="panelState.panelConfig.iconTextIconHideTitle || false"
                       :display-style="getGroupViewStyle(itemGroup.id) === 'capsule' ? PanelPanelConfigStyleEnum.info : PanelPanelConfigStyleEnum.icon"
                       :is-mobile="isMobile"
+                      :show-ops="isGroupShowingOps(itemGroup)"
+                      :ops-metric="item.id ? localOpsMetrics[String(item.id)] : undefined"
                       @click="handleItemClick(itemGroup, item)"
                     />
                   </div>
@@ -2414,6 +2529,10 @@ html {
   color: #ffffff;
 }
 
+.skin-toggle-chip.is-full-span {
+  grid-column: 1 / -1;
+}
+
 .skin-wall-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2834,6 +2953,11 @@ html {
   gap: 7px 8px;
 }
 
+.navio-capsule-grid.is-ops-capsule-grid {
+  grid-template-columns: repeat(auto-fill, minmax(162px, 1fr));
+  gap: 8px 9px;
+}
+
 .navio-empty-state {
   grid-column: 1 / -1;
   padding: 48px 20px;
@@ -3172,6 +3296,11 @@ html {
     gap: 6px 7px;
   }
 
+  .navio-capsule-grid.is-ops-capsule-grid {
+    grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
+    gap: 7px 8px;
+  }
+
   .webpage-row {
     min-height: 34px;
     padding: 5px 10px;
@@ -3197,6 +3326,11 @@ html {
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
     gap: 8px 9px;
   }
+
+  .navio-capsule-grid.is-ops-capsule-grid {
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 8px 10px;
+  }
 }
 
 @media (min-width: 2400px) {
@@ -3213,6 +3347,11 @@ html {
   .navio-capsule-grid {
     grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
     gap: 9px 10px;
+  }
+
+  .navio-capsule-grid.is-ops-capsule-grid {
+    grid-template-columns: repeat(auto-fill, minmax(182px, 1fr));
+    gap: 9px 11px;
   }
 }
 
