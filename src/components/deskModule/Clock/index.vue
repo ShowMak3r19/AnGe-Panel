@@ -208,7 +208,7 @@ onBeforeUnmount(() => {
  * Hero Editorial Light-Weight Clock + Micro Glass Pill
  * ========================================================================= */
 .navio-clock.is-hero {
-  gap: 10px;
+  gap: 7px;
 }
 
 .navio-hero-time-row {
@@ -217,12 +217,12 @@ onBeforeUnmount(() => {
   justify-content: center;
   font-family: 'SF Pro Display', 'Inter', 'Segoe UI Variable Display', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
   font-variant-numeric: tabular-nums;
-  line-height: 0.96;
-  filter: drop-shadow(0 8px 22px rgba(10, 12, 26, 0.38)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.62));
+  line-height: 0.94;
+  filter: drop-shadow(0 8px 20px rgba(10, 12, 26, 0.38)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.62));
 }
 
 .navio-time-digits {
-  font-size: clamp(3.3rem, 6.2vw, 4.95rem);
+  font-size: clamp(2.65rem, 4.4vw, 3.95rem);
   font-weight: 300;
   letter-spacing: -0.025em;
   background: linear-gradient(180deg, #ffffff 0%, #f1f7ff 58%, #d7e8ff 100%);
@@ -232,7 +232,7 @@ onBeforeUnmount(() => {
 }
 
 .navio-time-colon {
-  font-size: clamp(2.9rem, 5.4vw, 4.35rem);
+  font-size: clamp(2.3rem, 3.85vw, 3.45rem);
   font-weight: 300;
   margin: 0 0.02em;
   transform: translateY(-0.075em);
@@ -241,8 +241,8 @@ onBeforeUnmount(() => {
 }
 
 .navio-time-seconds {
-  margin-left: 0.24em;
-  font-size: clamp(1.08rem, 1.8vw, 1.48rem);
+  margin-left: 0.22em;
+  font-size: clamp(0.95rem, 1.5vw, 1.28rem);
   font-weight: 300;
   letter-spacing: 0.04em;
   color: rgba(235, 244, 255, 0.82);
@@ -262,15 +262,15 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 7px;
-  padding: 5px 14px;
+  gap: 6px;
+  padding: 3.5px 13px;
   border-radius: 999px;
   background: rgba(18, 16, 28, 0.26);
   border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.30);
   backdrop-filter: blur(12px) saturate(140%);
   -webkit-backdrop-filter: blur(12px) saturate(140%);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.03em;
   color: rgba(255, 255, 255, 0.95);
@@ -377,6 +377,25 @@ onBeforeUnmount(() => {
 
 .navio-clock-dot {
   opacity: 0.56;
+}
+
+@media (min-width: 900px) and (max-height: 820px) {
+  .navio-clock.is-hero {
+    gap: 5px;
+  }
+
+  .navio-time-digits {
+    font-size: clamp(2.25rem, 3.6vw, 3.05rem);
+  }
+
+  .navio-time-colon {
+    font-size: clamp(1.95rem, 3.1vw, 2.65rem);
+  }
+
+  .navio-clock-pill {
+    padding: 2.5px 11px;
+    font-size: 11.5px;
+  }
 }
 
 @media (max-width: 520px) {
