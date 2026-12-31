@@ -42,12 +42,12 @@ const isDesktopWide = computed(() => viewportWidth.value >= 900)
 
 const responsiveIconSize = computed(() => {
   if (viewportWidth.value <= 520)
-    return 54
+    return 48
   if (viewportWidth.value >= 2400)
-    return 62
+    return 56
   if (viewportWidth.value >= 1680)
-    return 58
-  return 54
+    return 52
+  return 48
 })
 
 function updateViewportWidth() {
@@ -2734,20 +2734,20 @@ html {
 .navio-icon-grid {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-  gap: 14px 10px;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: 13px 9px;
 }
 
 .navio-capsule-grid {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
-  gap: 11px;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
 }
 
 .navio-capsule-grid.is-ops-capsule-grid {
-  grid-template-columns: repeat(auto-fill, minmax(224px, 1fr));
-  gap: 11px;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 10px;
 }
 
 .navio-empty-state {
@@ -3058,18 +3058,18 @@ html {
   }
 
   .navio-icon-grid {
-    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-    gap: 16px 12px;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 15px 11px;
   }
 
   .navio-capsule-grid {
-    grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 10px;
   }
 
   .navio-capsule-grid.is-ops-capsule-grid {
-    grid-template-columns: repeat(auto-fill, minmax(242px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+    gap: 10px;
   }
 }
 
@@ -3080,18 +3080,18 @@ html {
   }
 
   .navio-icon-grid {
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 18px 14px;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 16px 12px;
   }
 
   .navio-capsule-grid {
-    grid-template-columns: repeat(auto-fill, minmax(252px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(182px, 1fr));
+    gap: 12px;
   }
 
   .navio-capsule-grid.is-ops-capsule-grid {
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 12px;
   }
 }
 
