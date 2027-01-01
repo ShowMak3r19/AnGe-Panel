@@ -33,7 +33,6 @@ const panelState = usePanelState()
 const authStore = useAuthStore()
 
 const scrollContainerRef = ref<HTMLElement | undefined>(undefined)
-const searchBoxRef = ref<{ focusInput?: () => void } | null>(null)
 const viewportWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1440)
 const brokenFavicons = ref<Record<number, boolean>>({})
 
@@ -73,7 +72,6 @@ const settingModalShow = ref(false)
 const brandMenuShow = ref(false)
 const moreMenuShow = ref(false)
 const skinPanelShow = ref(false)
-const quickSearchRevealed = ref(false)
 
 const wallpaperLoading = ref(false)
 const wallpaperLoaded = ref(false)
@@ -184,25 +182,7 @@ const totalMatchedCount = computed<number | null>(() => {
 })
 
 const showSearchBox = computed(() => {
-  return panelState.panelConfig.searchBoxShow !== false || quickSearchRevealed.value
-})
-
-const currentGlassPresetLabel = computed(() => {
-  const preset = panelState.panelConfig.glassPreset || 'crystal'
-  if (preset === 'crystal')
-    return t('apps.baseSettings.glassPresetCrystal')
-  if (preset === 'frosted')
-    return t('apps.baseSettings.glassPresetFrosted')
-  return t('apps.baseSettings.glassPresetObsidian')
-})
-
-const currentGlassShortLabel = computed(() => {
-  const preset = panelState.panelConfig.glassPreset || 'crystal'
-  if (preset === 'crystal')
-    return '极透'
-  if (preset === 'frosted')
-    return '磨砂'
-  return '暗玻'
+  return panelState.panelConfig.searchBoxShow !== false
 })
 
 const currentIconShape = computed<Panel.IconShape>(() => {
@@ -458,14 +438,6 @@ function handleApplyGlassPreset(key: Panel.GlassPreset) {
   persistQuickPanelSetting()
 }
 
-function handleCycleGlassPreset() {
-  const order: Panel.GlassPreset[] = ['crystal', 'frosted', 'obsidian']
-  const cur = panelState.panelConfig.glassPreset || 'crystal'
-  const nextKey = order[(order.indexOf(cur) + 1) % order.length]
-  handleApplyGlassPreset(nextKey)
-  ms.info(`${t('apps.baseSettings.glassPreset')}：${currentGlassPresetLabel.value}`)
-}
-
 function handleSetIconShape(shape: Panel.IconShape) {
   panelState.panelConfig.iconShape = shape
   persistQuickPanelSetting()
@@ -530,16 +502,6 @@ function handlePickWallpaper(src: string) {
 
 function formatWallpaperName(name?: string) {
   return String(name || '').replace(/\.(webp|png|jpe?g|gif)$/i, '')
-}
-
-function handleDockSearchClick() {
-  quickSearchRevealed.value = true
-  closeAllPopovers()
-  if (scrollContainerRef.value)
-    scrollContainerRef.value.scrollTo({ top: 0, behavior: 'smooth' })
-  nextTick(() => {
-    searchBoxRef.value?.focusInput?.()
-  })
 }
 
 function handleSelectFilter(target: 'all' | number) {
@@ -1399,17 +1361,50 @@ onUnmounted(() => {
       :class="panelState.panelConfig.rightScrollBarShow === false ? 'hide-native-scrollbar' : 'show-native-scrollbar'"
     >
       <div class="navio-canvas">
-        <!-- 中央首屏焦点：时钟 + 搜索胶囊 + 分类快选胶囊条 -->
+        <!-- 中央首屏焦点：时钟 + 搜索胶囊 + 主导航切换 + 分类快选胶囊条 -->
         <section class="navio-hero">
           <div v-if="panelState.panelConfig.topHeaderShow !== false" class="navio-hero-clock">
             <Clock :hide-second="!panelState.panelConfig.clockShowSecond" hero />
           </div>
 
           <div v-if="showSearchBox" class="navio-hero-search">
-            <SearchBox ref="searchBoxRef" :match-count="totalMatchedCount" @itemSearch="itemFrontEndSearch" />
+            <SearchBox :match-count="totalMatchedCount" @itemSearch="itemFrontEndSearch" />
           </div>
 
-          <!-- 搜索框下方紧凑分类快选胶囊条 -->
+          <!-- 一级导航切换胶囊（本地服务 / 常用导航 / 网页收藏） -->
+          <nav class="navio-tier-nav lg-bar" aria-label="主导航">
+            <button
+              type="button"
+              class="tier-nav-btn"
+              :class="{ 'is-active': currentGroupType === 'local' }"
+              @click="handleSwitchGroupType('local')"
+            >
+              <SvgIconOnline class="text-[17px]" icon="solar:server-minimalistic-bold-duotone" />
+              <span>本地服务</span>
+            </button>
+
+            <button
+              type="button"
+              class="tier-nav-btn"
+              :class="{ 'is-active': currentGroupType === 'website' }"
+              @click="handleSwitchGroupType('website')"
+            >
+              <SvgIconOnline class="text-[17px]" icon="solar:compass-bold-duotone" />
+              <span>常用导航</span>
+            </button>
+
+            <button
+              type="button"
+              class="tier-nav-btn"
+              :class="{ 'is-active': currentGroupType === 'webpage' }"
+              @click="handleSwitchGroupType('webpage')"
+            >
+              <SvgIconOnline class="text-[17px]" icon="solar:bookmark-square-bold-duotone" />
+              <span>网页收藏</span>
+            </button>
+          </nav>
+
+          <!-- 主导航下方紧凑分类快选胶囊条 -->
           <nav
             v-if="panelState.panelConfig.leftCatalogShow !== false && items.length > 0 && !isSearching"
             class="navio-filter-strip"
@@ -1853,93 +1848,6 @@ onUnmounted(() => {
 
         <div v-if="panelState.panelConfig.footerHtml" class="mt-8 footer text-center text-white/80 text-xs" v-html="panelState.panelConfig.footerHtml" />
       </div>
-    </div>
-
-    <!-- ================================================================ -->
-    <!-- 底部居中悬浮玻璃 Dock（本地服务 / 常用导航 / 网页收藏 + 快捷工具） -->
-    <!-- ================================================================ -->
-    <div class="navio-dock-wrap">
-      <nav class="navio-dock lg-bar" aria-label="快捷导航坞">
-        <button
-          type="button"
-          class="dock-mode-btn"
-          :class="{ 'is-active': currentGroupType === 'local' }"
-          @click="handleSwitchGroupType('local')"
-        >
-          <SvgIconOnline class="text-[17px]" icon="solar:server-minimalistic-bold-duotone" />
-          <span class="dock-btn-label">本地服务</span>
-        </button>
-
-        <button
-          type="button"
-          class="dock-mode-btn"
-          :class="{ 'is-active': currentGroupType === 'website' }"
-          @click="handleSwitchGroupType('website')"
-        >
-          <SvgIconOnline class="text-[17px]" icon="solar:compass-bold-duotone" />
-          <span class="dock-btn-label">常用导航</span>
-        </button>
-
-        <button
-          type="button"
-          class="dock-mode-btn"
-          :class="{ 'is-active': currentGroupType === 'webpage' }"
-          @click="handleSwitchGroupType('webpage')"
-        >
-          <SvgIconOnline class="text-[17px]" icon="solar:bookmark-square-bold-duotone" />
-          <span class="dock-btn-label">网页收藏</span>
-        </button>
-
-        <span class="dock-divider" aria-hidden="true" />
-
-        <button
-          type="button"
-          class="dock-icon-btn"
-          title="聚焦搜索 (/)"
-          @click="handleDockSearchClick"
-        >
-          <SvgIconOnline class="text-[17px]" icon="solar:magnifer-linear" />
-        </button>
-
-        <button
-          type="button"
-          class="dock-icon-btn is-mobile-hide"
-          :class="{ 'is-active': skinPanelShow }"
-          data-popover="skin"
-          title="壁纸皮肤与图标形态"
-          @click.stop="handleToggleSkinPanel"
-        >
-          <SvgIconOnline class="text-[17px]" icon="solar:pallete-2-linear" />
-        </button>
-
-        <button
-          type="button"
-          class="dock-icon-btn"
-          :title="`${t('apps.baseSettings.glassPreset')}：${currentGlassPresetLabel}（点击切换）`"
-          @click="handleCycleGlassPreset"
-        >
-          <SvgIconOnline class="text-[17px]" icon="solar:layers-minimalistic-linear" />
-          <span class="dock-glass-badge">{{ currentGlassShortLabel }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="dock-icon-btn is-mobile-hide"
-          :title="authStore.visitMode === VisitMode.VISIT_MODE_LOGIN ? t('appLauncher.title') : $t('panelHome.goToLogin')"
-          @click="handleOpenSettings"
-        >
-          <SvgIcon
-            v-if="authStore.visitMode === VisitMode.VISIT_MODE_LOGIN"
-            class="text-[16px]"
-            icon="majesticons-applications"
-          />
-          <SvgIcon
-            v-else
-            class="text-[17px]"
-            icon="material-symbols:account-circle"
-          />
-        </button>
-      </nav>
     </div>
 
     <!-- 右键菜单 -->
@@ -2432,7 +2340,7 @@ html {
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 64px 28px 112px;
+  padding: 64px 28px 48px;
   box-sizing: border-box;
 }
 
@@ -2454,6 +2362,52 @@ html {
 .navio-hero-search {
   width: 100%;
   max-width: 560px;
+}
+
+/* Primary Tier Navigation Bar (below search box, above sub-tags) */
+.navio-tier-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 7px;
+  border-radius: 999px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.navio-tier-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.tier-nav-btn {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--lg-ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-shadow: var(--lg-text-shadow);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.16s ease;
+}
+
+.tier-nav-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.tier-nav-btn.is-active {
+  color: #ffffff;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
 }
 
 .navio-filter-strip {
@@ -2762,105 +2716,6 @@ html {
 }
 
 /* =========================================================================
- * Bottom Floating Glass Dock (Nexus signature dock)
- * ========================================================================= */
-.navio-dock-wrap {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 18px;
-  z-index: 45;
-  display: flex;
-  justify-content: center;
-  padding: 0 14px;
-  pointer-events: none;
-}
-
-.navio-dock {
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 7px;
-  border-radius: 999px;
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.navio-dock::-webkit-scrollbar {
-  display: none;
-}
-
-.dock-mode-btn {
-  height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--lg-ink-2);
-  font-size: 13px;
-  font-weight: 600;
-  text-shadow: var(--lg-text-shadow);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease, transform 0.16s ease;
-}
-
-.dock-mode-btn:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.dock-mode-btn.is-active {
-  color: #ffffff;
-  font-weight: 700;
-  background: rgba(255, 255, 255, 0.24);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
-}
-
-.dock-divider {
-  width: 1px;
-  height: 18px;
-  margin: 0 3px;
-  background: rgba(255, 255, 255, 0.22);
-  flex-shrink: 0;
-}
-
-.dock-icon-btn {
-  position: relative;
-  min-width: 36px;
-  height: 36px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--lg-ink-1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background-color 0.16s ease, transform 0.16s ease;
-}
-
-.dock-icon-btn:hover,
-.dock-icon-btn.is-active {
-  background: rgba(255, 255, 255, 0.18);
-  transform: translateY(-1px);
-}
-
-.dock-glass-badge {
-  font-size: 11px;
-  font-weight: 600;
-  text-shadow: var(--lg-text-shadow);
-}
-
-/* =========================================================================
  * Webpage Bookmark List
  * ========================================================================= */
 .webpage-list-container {
@@ -3054,7 +2909,7 @@ html {
 @media (min-width: 1680px) {
   .navio-canvas {
     max-width: 1340px;
-    padding: 72px 36px 118px;
+    padding: 72px 36px 56px;
   }
 
   .navio-icon-grid {
@@ -3076,7 +2931,7 @@ html {
 @media (min-width: 2400px) {
   .navio-canvas {
     max-width: 1520px;
-    padding: 86px 42px 128px;
+    padding: 86px 42px 64px;
   }
 
   .navio-icon-grid {
@@ -3103,12 +2958,24 @@ html {
   }
 
   .navio-canvas {
-    padding: 58px 12px 96px;
+    padding: 58px 12px 40px;
   }
 
   .navio-hero {
     gap: 11px;
     margin-bottom: 18px;
+  }
+
+  .navio-tier-nav {
+    gap: 2px;
+    padding: 4px 5px;
+  }
+
+  .tier-nav-btn {
+    height: 34px;
+    padding: 0 11px;
+    gap: 5px;
+    font-size: 12.5px;
   }
 
   .navio-filter-strip {
@@ -3134,35 +3001,6 @@ html {
   .navio-capsule-grid.is-ops-capsule-grid {
     grid-template-columns: 1fr;
     gap: 9px;
-  }
-
-  .dock-glass-badge {
-    display: none;
-  }
-
-  .dock-icon-btn.is-mobile-hide {
-    display: none;
-  }
-
-  .navio-dock {
-    gap: 2px;
-    padding: 4px 5px;
-  }
-
-  .dock-divider {
-    margin: 0 1px;
-  }
-
-  .dock-mode-btn {
-    padding: 0 8px;
-    gap: 4px;
-    font-size: 12px;
-  }
-
-  .dock-icon-btn {
-    min-width: 30px;
-    height: 34px;
-    padding: 0 6px;
   }
 }
 </style>
